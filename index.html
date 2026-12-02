@@ -1278,7 +1278,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   function zoneLabel(z){return z.over?t('over',{n:z.n}):t('under',{n:z.n})}
   function zoneOf(d){if(!hasPrice(d)) return null; for(var i=0;i<ZONES.length-1;i++){ if(d.newPrice<=ZONES[i].n) return ZONES[i]; } return d.newPrice>ZONES[4].n?ZONES[4]:ZONES[3]}
   var DL_DEF='https://nesamdeals.github.io/download';
-  var SOC_DEF=[{type:'facebook',label:'TruePick',url:'https://www.facebook.com/share/18nTW4D4zx/'},{type:'instagram',label:'@truepickindia',url:'https://www.instagram.com/truepickindia'},{type:'telegram',label:'TruePick',url:'https://t.me/TruePickIndia'},{type:'whatsapp',label:'TruePick Channel',url:'https://whatsapp.com/channel/0029VbEc2Dh4inoqXz5uET0F'}];
+  var SOC_DEF=[{type:'facebook',label:'NesamShopping',url:'https://www.facebook.com/share/1CZD76rfDz/'},{type:'instagram',label:'@nesamshopping',url:'https://www.instagram.com/nesamshopping'},{type:'whatsapp',label:'NesamShopping Channel',url:'https://whatsapp.com/channel/0029Vb9MyUt17En01pF6LE3J'},{type:'telegram',label:'@nesamshopping',url:'https://t.me/nesamshopping'},{type:'x',label:'@nesamshopping',url:'https://x.com/nesamshopping'},{type:'other',label:'Threads',url:'https://www.threads.com/@nesamshopping'}];
   var SOCI={
     facebook:'<svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21z"/></svg>',
     instagram:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.7"/><circle cx="16.8" cy="7.2" r="1" fill="#fff" stroke="none"/></svg>',
@@ -1287,7 +1287,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   };
   function socialsList(){
     var st=S.settings||{};
-    var mine=Array.isArray(st.socials)?st.socials.filter(function(x){return x&&safeUrl(x.url)}):[];
+    var mine=Array.isArray(st.socials)?st.socials.filter(function(x){return x&&safeUrl(x.url)&&!/truepick/i.test(String(x.url)+' '+String(x.label||''))&&String(x.url).indexOf('18nTW4D4zx')<0&&String(x.url).indexOf('0029VbEc2Dh4inoqXz5uET0F')<0}):[];
     return mine.length?mine:SOC_DEF.slice();
     var a=[]; if(safeUrl(st.whatsappUrl)) a.push({type:'whatsapp',label:'',url:st.whatsappUrl}); if(safeUrl(st.telegramUrl)) a.push({type:'telegram',label:'',url:st.telegramUrl}); return a;
   }
