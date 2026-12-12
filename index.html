@@ -2637,7 +2637,11 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
         h('b',null,'⚡ '+A('ஆப் வேகம்')),
         h('div',{class:'hint',style:'margin:6px 0'},A('பழைய டீல்களோட பெரிய படங்களை தனி இடத்துக்கு மாத்தி, லிஸ்ட்டுக்கு சின்ன படம் உருவாக்கும். ஒரு தடவை தட்டினா போதும்.')),
         h('button',{type:'button',disabled:SPD.busy,onclick:speedMigrate},SPD.busy?A('வேலை நடக்குது…'):A('பழைய டீல்களை வேகமாக்கு')),
-        SPD.msg?h('div',{class:'hint',style:'margin-top:6px'},SPD.msg):null));
+        SPD.msg?h('div',{class:'hint',style:'margin-top:6px'},SPD.msg):null),
+      h('div',{class:'mrow',style:'display:block;margin-top:10px'},
+        h('b',null,'👁️ '+A('என் பார்வை கணக்குல சேரட்டுமா?')),
+        h('div',{class:'hint',style:'margin:6px 0'},A('இந்த போன்/கம்ப்யூட்டர்ல நீங்க பாக்குறது "Viewed", கிளிக், சேவ் எண்ணுல சேராது. அட்மினா நுழைஞ்சதும் தானா ஆன் ஆகும்.')),
+        h('button',{type:'button',onclick:function(){ lsSet('nesam-nocount',noCnt()?'0':'1'); toast(noCnt()?A('இந்த சாதனம் கணக்குல சேராது ✔'):A('இந்த சாதனம் இனி கணக்குல சேரும்')); renderSeller() }},noCnt()?A('✔ சேராது (மாத்த தொடுங்க)'):A('✖ சேரும் (சேர்க்காம இருக்க தொடுங்க)'))));
   }
   /* ---- festival tab ---- */
   var FM=['ஜன','பிப்','மார்','ஏப்','மே','ஜூன்','ஜூலை','ஆக','செப்','அக்','நவ','டிச'];
@@ -4256,11 +4260,13 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     el.hidden=false;
   }
   setInterval(function(){ try{paintHot()}catch(e){} },600000);
-  function trkOn(){ return !!(S.hosted&&S.live&&!S.admin&&window.NESAM&&window.NESAM.track) }
+  try{ if(/nocount/i.test(location.href)) lsSet('nesam-nocount','1') }catch(e){}
+  function noCnt(){ return lsGet('nesam-nocount','')==='1' }
+  function trkOn(){ return !!(S.hosted&&S.live&&!S.admin&&!noCnt()&&window.NESAM&&window.NESAM.track) }
   function trkAdd(path,by){ if(!trkOn()) return; var o=TRK.b,i; for(i=0;i<path.length-1;i++){ o=o[path[i]]=o[path[i]]||{} } o[path[i]]=(o[path[i]]||0)+(by||1) }
   function trkFlush(){ var b=TRK.b; if(!Object.keys(b).length||!trkOn()) return; TRK.b={}; try{ window.NESAM.track(dayKey(),b) }catch(e){} }
   var DCLAST={};
-  function dcOn(){ return !!(S.hosted&&S.live&&!S.admin&&!(!S._au&&lsGet('nesam-admdev','')==='1')&&window.NESAM&&window.NESAM.inc) }
+  function dcOn(){ return !!(S.hosted&&S.live&&!S.admin&&!noCnt()&&!(!S._au&&lsGet('nesam-admdev','')==='1')&&window.NESAM&&window.NESAM.inc) }
   function dcInc(id,f,by){ if(!dcOn()) return; if(f==='c'){ var now=Date.now(); if(DCLAST[id]&&now-DCLAST[id]<3000) return; DCLAST[id]=now } try{ var o={}; o[f]=by||1; window.NESAM.inc('dcount',id,o).catch(function(){}) }catch(e){} }
   function engOnce(){ if(lsGet('nesam-eng','')!==dayKey()){ lsSet('nesam-eng',dayKey()); trkAdd(['eng']) } }
   function clk2(id){ dcInc(id,'c'); engOnce() }
@@ -5143,7 +5149,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     try{S.admin=!!(user&&user.canEdit&&user.canEdit())}catch(e){S.admin=false}
     if(S.hosted){
       window.NESAM.onAuth(function(isAdmin,info){
-        var was=S.admin; S.admin=!!isAdmin; S._au=true; lsSet('nesam-admdev',S.admin?'1':'0');
+        var was=S.admin; S.admin=!!isAdmin; S._au=true; lsSet('nesam-admdev',S.admin?'1':'0'); if(S.admin) lsSet('nesam-nocount','1');
         if(S.admin&&S.dcSub) S.dcSub(true);
         if(S.admin&&!was){ toast('வணக்கம்! 🛠️ அட்மின் பட்டன் மேல இருக்கு'); if(!S.cleaned&&!S.loading){S.cleaned=true;cleanupOld();} }
         if(!S.admin&&S.view==='seller'){ location.hash='home'; }
