@@ -205,6 +205,11 @@ a{color:inherit}
 .slide{flex:0 0 100%;scroll-snap-align:center;height:100%}
 .slide img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;-webkit-user-drag:none}
 .off{position:absolute;left:10px;top:10px;background:var(--hot);color:#fff;font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;pointer-events:none}
+.hlband{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#E8590C,#C62828);color:#fff;font-weight:800;font-size:17px;text-align:center;padding:7px 10px;letter-spacing:.3px;pointer-events:none}
+.hlbadge{position:absolute;right:8px;bottom:8px;min-width:64px;max-width:46%;background:#C62828;color:#fff;font-weight:800;font-size:15px;line-height:1.15;text-align:center;padding:10px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;transform:rotate(-6deg)}
+.feed.vm-grid .hlband,.feed.vm-list .hlband{font-size:11.5px;padding:4px 6px}.feed.vm-grid .hlbadge,.feed.vm-list .hlbadge{font-size:10.5px;min-width:0;padding:6px 7px}
+.card.hlglow{border-color:#F7941D;box-shadow:0 0 0 2px #F7941D,0 0 14px rgba(247,148,29,.55)}
+@media (prefers-reduced-motion:no-preference){.card.hlglow{animation:hlg 2s ease-in-out infinite}@keyframes hlg{0%,100%{box-shadow:0 0 0 2px #F7941D,0 0 6px rgba(247,148,29,.3)}50%{box-shadow:0 0 0 3px #FFC107,0 0 20px rgba(255,193,7,.8)}}}
 .flags{position:absolute;right:10px;top:10px;display:flex;gap:6px;pointer-events:none}
 .flag{background:rgba(20,27,58,.88);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
 .flag.loot{background:var(--hot)}
@@ -1301,6 +1306,46 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     if(!out.length){var one=safeImg(d.img); if(one) out=[one];}
     return out.slice(0,MAX_PHOTOS);
   }
+  /* ---- speed: feed shows 1 small thumb; full photos live in dealimgs/{id}, loaded only when a deal is opened ---- */
+  var FULL={},FULLQ={};
+  function fullPhotos(id){
+    if(FULL[id]) return Promise.resolve(FULL[id]);
+    if(!S.live||!S.db) return Promise.resolve(null);
+    return S.db.collection('dealimgs').doc(id).get().then(function(sn){ var x=sn&&sn.exists?sn.data():null; var a=x&&Array.isArray(x.imgs)?x.imgs.filter(safeImg):null; if(a&&a.length){ FULL[id]=a; return a } return null }).catch(function(){ return null });
+  }
+  async function editDeal(d){
+    var dd=d;
+    if(d&&d.th){ toast(A('படங்களை எடுக்குறேன்…')); var a=await fullPhotos(d.id); if(a) dd=Object.assign({},d,{imgs:a}); else { toast(A('பெரிய படங்கள் கிடைக்கல. மறுபடி முயற்சி பண்ணுங்க.')); return } }
+    F=formFrom(dd); S.stab='new'; renderSeller(); window.scrollTo(0,0);
+  }
+  var SPD={busy:false,msg:'',done:0,skip:0,err:0};
+  async function speedMigrate(){
+    if(SPD.busy||!S.live) return; SPD.busy=true; SPD.done=0; SPD.skip=0; SPD.err=0; SPD.msg=A('ஆரம்பிச்சாச்சு… இந்த திரையை மூடாதீங்க'); renderSeller();
+    var last=Date.now()+864e5,guard=0;
+    try{
+      while(guard++<200){
+        var sn=await S.db.collection('deals').where('createdAt','<',last).orderBy('createdAt','desc').limit(10).get();
+        if(!sn.docs.length) break;
+        for(var i=0;i<sn.docs.length;i++){
+          var x=sn.docs[i].data()||{},id=sn.docs[i].id;
+          if(typeof x.createdAt==='number') last=Math.min(last,x.createdAt);
+          var arr=Array.isArray(x.imgs)?x.imgs:[];
+          var big=arr.some(function(u){return typeof u==='string'&&/^data:image\//.test(u)});
+          if(x.th||!big){ SPD.skip++; continue }
+          try{
+            var thumb=await encode(arr[0],480,.6);
+            await S.db.collection('dealimgs').doc(id).set({imgs:arr,at:Date.now()});
+            await S.db.collection('deals').doc(id).update({imgs:[thumb],nimg:arr.length,th:1});
+            SPD.done++;
+          }catch(e){ SPD.err++ }
+          SPD.msg=A('பண்ணியாச்சு: {a} · ஏற்கனவே சின்னது: {b}').replace('{a}',SPD.done).replace('{b}',SPD.skip)+(SPD.err?' · ❌ '+SPD.err:''); if(S.stab==='more') renderSeller();
+        }
+        if(sn.docs.length<10) break;
+      }
+      SPD.msg=A('முடிஞ்சது ✔ பண்ணியாச்சு: {a} · ஏற்கனவே சின்னது: {b}').replace('{a}',SPD.done).replace('{b}',SPD.skip)+(SPD.err?' · ❌ '+SPD.err+A(' (மறுபடி தட்டுங்க)'):'');
+    }catch(e){ SPD.msg=A('பாதியில நின்னுடுச்சு. dealimgs ரூல் போட்டாச்சான்னு பாருங்க, பிறகு மறுபடி தட்டுங்க.') }
+    SPD.busy=false; renderSeller();
+  }
   var PH_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#1546C6" opacity=".14"/><g fill="none" stroke="#1546C6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(150 95) scale(4.2)"><circle cx="9" cy="21" r="1.2"/><circle cx="20" cy="21" r="1.2"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></g></svg>';
   var PLACEHOLDER='data:image/svg+xml;utf8,'+encodeURIComponent(PH_SVG);
   function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
@@ -1373,6 +1418,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   }
   function gallery(d){
     var imgs=dealImgs(d); if(!imgs.length) imgs=[PLACEHOLDER];
+    if(d.th&&S.focus===d.id&&d.id!=='__prev'){ if(FULL[d.id]) imgs=FULL[d.id]; else if(!FULLQ[d.id]){ FULLQ[d.id]=1; fullPhotos(d.id).then(function(a){ if(a&&S.focus===d.id) render() }) } }
     var media=h('div',{class:'media'});
     var track=makeTrack(imgs,dTitle(d),(S.focus===d.id)?(imgs[0]===PLACEHOLDER?null:function(i){openLightbox(imgs,i,dTitle(d))}):function(){ if(!d.sample||d.id==='__prev') { if(d.id!=='__prev') openDeal(d.id) } },true);
     media.append(track);
@@ -1650,7 +1696,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     setTimeout(function(){ try{ if(S.view!=='seller'){ var d=S.deals.filter(function(x){return x.id===o.id})[0]; if(d) openAlike(d) } }catch(e){} },400);
   });
   /* ===== new-deal draft auto-save (admin) ===== */
-  var DRK='nesam-draft',DRF=['photos','title','main','sub','catAuto','source','storeName','oldPrice','newPrice','offerText','link','extra','coupon','expires','desc','pinned','pick','comm','video','offers','inGame','allowCmt'];
+  var DRK='nesam-draft',DRF=['photos','title','main','sub','catAuto','source','storeName','oldPrice','newPrice','offerText','link','extra','coupon','expires','desc','pinned','pick','comm','video','offers','inGame','allowCmt','hlStyle','hlText'];
   function draftHas(){ var d=lsGet(DRK,null); return (d&&typeof d==='object'&&(d.title||d.link||d.desc||(d.photos&&d.photos.length)||d.newPrice))?d:null }
   function draftClear(){ try{ localStorage.removeItem(DRK) }catch(e){} }
   function fEmpty(f){ return !(f.title||f.link||f.desc||(f.photos&&f.photos.length)||f.newPrice||f.oldPrice) }
@@ -1714,12 +1760,13 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
       coupon=h('div',{class:'coupon'},h('div',null,h('small',null,t('coupon')),h('code',null,d.coupon)),cb);
     }
     var showTimer=!ended&&typeof d.expiresAt==='number'&&d.expiresAt>Date.now()&&d.expiresAt-Date.now()<48*36e5;
-    return h('article',{class:'card','data-id':d.id},
+    return h('article',{class:'card'+(d.hlStyle==='glow'?' hlglow':''),'data-id':d.id},
       (function(){
         var m=gallery(d);
         if(p>0&&featOn('offb')) m.append(h('span',{class:'off'},t('off',{n:p})));
         m.append(h('div',{class:'flags'},d.pinned&&!ended&&h('span',{class:'flag star'},'★'),isNew&&h('span',{class:'flag'},t('isNew')),loot&&h('span',{class:'flag loot'},t('loot')),(!ended&&endingSoon(d))&&h('span',{class:'flag loot'},'⏳ '+t('lastDay'))));
         if(ended) m.append(h('div',{class:'ended'},t('ended')));
+        if(!ended){ var _ht=String(d.hlText||d.offerText||'').trim(); if(_ht&&d.hlStyle==='band') m.append(h('div',{class:'hlband'},_ht)); else if(_ht&&d.hlStyle==='badge') m.append(h('div',{class:'hlbadge'},_ht)) }
         return m;
       })(),
       h('div',{class:'body'},
@@ -2407,13 +2454,13 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   Object.assign(AD,{'பார்வை':{"en":'View',"hi":'व्यू'},'☰ பட்டியல்':{"en":'☰ List',"hi":'☰ सूची'},'↗ லிங்க் உள்ளே போ':{"en":'↗ Open link',"hi":'↗ लिंक खोलें'},'முதல்ல லிங்கை ஒட்டு':{"en":'Paste the link first',"hi":'पहले लिंक डालें'},'🔗 லிங்க்ல இருந்து எடு':{"en":'🔗 Take from link',"hi":'🔗 लिंक से भरें'},'லிங்கை ஒட்டிட்டு இந்த பட்டனை அழுத்து. படம், தலைப்பு, விலை தானா வரும். வரலன்னா நீயே போடு.':{"en":'Paste the link and press this button. Image, title and price are filled in automatically. If they do not come, add them yourself.',"hi":'लिंक चिपकाकर यह बटन दबाएं। फोटो, टाइटल और कीमत अपने आप आएंगे। न आए तो खुद डालें।'},'எடுக்கிறேன்… கொஞ்சம் பொறு ⏳':{"en":'Fetching… please wait ⏳',"hi":'ला रहा हूँ… थोड़ा रुकें ⏳'},'முதல்ல affiliate லிங்கை (https://) ஒட்டு.':{"en":'First paste the affiliate link (https://).',"hi":'पहले एफिलिएट लिंक (https://) चिपकाएं।'},'எடுத்தாச்சு ✔':{"en":'Fetched ✔',"hi":'मिल गया ✔'},'வராததை நீயே போடு.':{"en":'Add the missing ones yourself.',"hi":'जो नहीं आया वह खुद डालें।'},'இந்த லிங்கல இருந்து எடுக்க முடியல 😕 படத்தை "+ போட்டோ"ல போடு, விலையை நீயே எழுது.':{"en":'Could not fetch from this link 😕 Add the photo with "+ Photo" and type the price yourself.',"hi":'इस लिंक से नहीं मिल पाया 😕 "+ फोटो" से फोटो डालें और कीमत खुद लिखें।'},'எடுக்க முடியல 😕 நீயே போடு':{"en":'Could not fetch 😕 add it yourself',"hi":'नहीं मिला 😕 खुद डालें'},'கடை':{"en":'Store',"hi":'स्टोर'},'படம்':{"en":'Image',"hi":'फोटो'},'விலை':{"en":'Price',"hi":'कीमत'},'பழைய விலை':{"en":'Old price',"hi":'पुरानी कीमत'},'சந்தை விலை (MRP ₹, optional)':{"en":'Market price (MRP ₹, optional)',"hi":'बाज़ार भाव (MRP ₹, वैकल्पिक)'},'ஆஃபர் விலை (₹, optional)':{"en":'Offer price (₹, optional)',"hi":'ऑफर कीमत (₹, वैकल्पिक)'},'சந்தை விலை கோடிட்டு காட்டும், ஆஃபர் விலை பெருசா தெரியும். ஆஃபர் மட்டும் போட்டாலும் ஓகே.':{"en":'Market price is shown struck through, offer price shown big. Offer price alone is fine too.',"hi":'बाज़ार भाव कटा हुआ दिखेगा, ऑफर कीमत बड़ी। सिर्फ ऑफर कीमत भी चलेगा।'},'🎟 கூப்பன் கோடு (எ.கா. DIWALI50)':{"en":'🎟 Coupon code (e.g. DIWALI50)',"hi":'🎟 कूपन कोड (जैसे DIWALI50)'},'கூப்பன் விவரம் (எ.கா. ₹200 OFF)':{"en":'Coupon details (e.g. ₹200 OFF)',"hi":'कूपन विवरण (जैसे ₹200 OFF)'},'கூப்பன் முடியும் நேரம் (optional)':{"en":'Coupon valid until (optional)',"hi":'कूपन कब तक मान्य (वैकल्पिक)'},'நேரம் முடிஞ்சதும் கூப்பன் தானா மறைஞ்சிடும்.':{"en":'The coupon hides automatically when time is over.',"hi":'समय खत्म होते ही कूपन अपने आप छिप जाएगा।'},'ஆஃபர் விலை சரியா இல்ல.':{"en":'Offer price is not valid.',"hi":'ऑफर कीमत सही नहीं है।'},'சந்தை விலை சரியா இல்ல.':{"en":'Market price is not valid.',"hi":'बाज़ार भाव सही नहीं है।'},'சந்தை விலை, ஆஃபர் விலையை விட அதிகமா இருக்கணும்.':{"en":'Market price must be higher than the offer price.',"hi":'बाज़ार भाव, ऑफर कीमत से ज़्यादा होना चाहिए।'}});
   Object.assign(AD,{"📊 தகவல் வரி பட்டி (மேல்; ஷேர் பட்டனும் இதுல)": {"en": "📊 Info line strip (top; includes the share button)", "hi": "📊 जानकारी पट्टी (ऊपर; शेयर बटन भी इसमें)"}, "❤️ வரி E: உங்க Saved டீல்ஸ் சேமிப்பு": {"en": "❤️ Line E: savings on Saved deals", "hi": "❤️ लाइन E: Saved डील्स की बचत"}, "💰 வரி A: இன்னைக்கு அதிகபட்ச சேமிப்பு": {"en": "💰 Line A: best saving today", "hi": "💰 लाइन A: आज की अधिकतम बचत"}, "⏰ வரி C: இன்னைக்கு முடியும் டீல்ஸ்": {"en": "⏰ Line C: deals ending today", "hi": "⏰ लाइन C: आज खत्म होने वाली डील्स"}, "✅ வரி B: நம்பிக்கை வரி (தினமும் மாறும்)": {"en": "✅ Line B: trust line (changes daily)", "hi": "✅ लाइन B: भरोसे की लाइन (रोज़ बदलती)"}, "😊 வரி D: நல்வாழ்த்து வரி (தினமும் மாறும்)": {"en": "😊 Line D: greeting line (changes daily)", "hi": "😊 लाइन D: शुभकामना लाइन (रोज़ बदलती)"}});
   Object.assign(AD,{'வகை':{'en':'Category','hi':'श्रेणी'},'விவரம்':{'en':'Description','hi':'विवरण'}});
-  function blankForm(){return {id:null,createdAt:null,photos:[],title:'',main:'',sub:'',source:'Amazon',storeName:'',srcAuto:false,oldPrice:'',newPrice:'',offerText:'',link:'',extra:'',coupon:'',expires:'',desc:'',pinned:false,pick:false,comm:'',ended:false,sample:false,video:'',err:'',ok:'',busy:false,offers:[],noGame:false,inGame:false,allowCmt:false}}
+  function blankForm(){return {id:null,createdAt:null,photos:[],title:'',main:'',sub:'',source:'Amazon',storeName:'',srcAuto:false,oldPrice:'',newPrice:'',offerText:'',link:'',extra:'',coupon:'',expires:'',desc:'',pinned:false,pick:false,comm:'',ended:false,sample:false,video:'',err:'',ok:'',busy:false,offers:[],noGame:false,inGame:false,allowCmt:false,hlStyle:'',hlText:''}}
   function formFrom(d){
     var f=blankForm();
     f.id=d.id;f.createdAt=d.createdAt;f.photos=dealImgs(d);f.title=d.title||'';f.main=normCat(d.category);f.sub=d.sub||'';f.source=d.source||'Amazon';f.storeName=d.storeName||'';
     f.oldPrice=d.oldPrice?String(d.oldPrice):'';f.newPrice=hasPrice(d)?String(d.newPrice):'';f.offerText=d.offerText||'';f.link=d.link||'';f.extra=d.extra||'';f.coupon=d.coupon||'';
     f.expires=d.expiresAt?toLocalInput(d.expiresAt):'';f.desc=d.desc||'';f.video=d.videoUrl||'';f.pinned=!!d.pinned;f.pick=!!d.pick;f.comm=(PRIV.map[d.id]!=null?String(PRIV.map[d.id]):'');f.ended=!!d.ended;f.sample=false;
-    f.offers=(Array.isArray(d.offers)?d.offers:[]).map(function(o){return {p:o.p||'Other',price:(typeof o.price==='number')?String(o.price):'',link:o.link||'',at:o.at||null}});f.noGame=!!d.noGame;f.allowCmt=!!d.allowCmt;f.inGame=!!d.inGame;
+    f.offers=(Array.isArray(d.offers)?d.offers:[]).map(function(o){return {p:o.p||'Other',price:(typeof o.price==='number')?String(o.price):'',link:o.link||'',at:o.at||null}});f.noGame=!!d.noGame;f.allowCmt=!!d.allowCmt;f.inGame=!!d.inGame;f.hlStyle=d.hlStyle||'';f.hlText=d.hlText||'';
     return f;
   }
   function toLocalInput(ms){var d=new Date(ms),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
@@ -2562,7 +2609,12 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
       row('📢',A('விளம்பரம்'),'promo'),
       row('💬',A('கருத்துகள்'),'cmt'),
       row('🎉',A('பண்டிகை மாடல்'),'fest',due?A('தேதி வை'):(festState().on?A('ஆன்'):A('ஆஃப்'))),
-      row('⚙️',A('அமைப்புகள்'),'set'));
+      row('⚙️',A('அமைப்புகள்'),'set'),
+      h('div',{class:'mrow',style:'display:block;margin-top:10px'},
+        h('b',null,'⚡ '+A('ஆப் வேகம்')),
+        h('div',{class:'hint',style:'margin:6px 0'},A('பழைய டீல்களோட பெரிய படங்களை தனி இடத்துக்கு மாத்தி, லிஸ்ட்டுக்கு சின்ன படம் உருவாக்கும். ஒரு தடவை தட்டினா போதும்.')),
+        h('button',{type:'button',disabled:SPD.busy,onclick:speedMigrate},SPD.busy?A('வேலை நடக்குது…'):A('பழைய டீல்களை வேகமாக்கு')),
+        SPD.msg?h('div',{class:'hint',style:'margin-top:6px'},SPD.msg):null));
   }
   /* ---- festival tab ---- */
   var FM=['ஜன','பிப்','மார்','ஏப்','மே','ஜூன்','ஜூலை','ஆக','செப்','அக்','நவ','டிச'];
@@ -3420,6 +3472,11 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
       },350);
     });
     paintCat();
+    var hlOpts=[['',A('ஹைலைட் இல்ல')],['band',A('படத்துல பட்டை')],['badge',A('மூலை வட்டம்')],['glow',A('மினுக்கும் விளிம்பு')]];
+    var hlBox=h('div',{class:'fld'},h('label',null,A('✨ இந்த டீலை எப்படி ஹைலைட் பண்ணணும்?')),
+      h('div',{style:'display:flex;flex-wrap:wrap;gap:6px'},hlOpts.map(function(o){ return h('button',{type:'button',class:'chip','aria-pressed':(F.hlStyle||'')===o[0]?'true':'false',onclick:function(){F.hlStyle=o[0];renderSeller()}},o[1]) })),
+      (F.hlStyle==='band'||F.hlStyle==='badge')?bind(h('input',{id:'f-hlt',type:'text',maxlength:30,value:F.hlText,placeholder:A('எ.கா. 50% OFF'),style:'margin-top:8px'}),'hlText'):null,
+      h('span',{class:'hint'},A('வாசகம் காலியா விட்டா, சலுகை வாசகம் (இருந்தா) காட்டும். மினுக்கும் விளிம்புக்கு வாசகம் வேணாம்.')));
     var pvBtn=h('button',{type:'button',class:'acc',style:'margin:0 0 10px','aria-expanded':F.pvOpen?'true':'false',onclick:function(){F.pvOpen=!F.pvOpen;renderSeller()}},h('span',null,A('👀 ஆப்ல இப்படி தெரியும்')),h('i',{style:'font-style:normal'},F.pvOpen?'⌃':'⌄'));
     var moreBtn=h('button',{type:'button',class:'acc',style:'margin:14px 0 8px','aria-expanded':F.more?'true':'false',onclick:function(){F.more=!F.more;renderSeller()}},h('span',null,A('⚙️ மேலும் விருப்பங்கள்')),h('i',{style:'font-style:normal'},F.more?'⌃':'⌄'));
     var moreBody=F.more?h('div',null,
@@ -3434,7 +3491,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     var dpanel=h('div',{class:'panel'},
       h('h2',null,F.id?A('டீலை திருத்து'):A('புது டீல் சேர்')),errP,okP,draftBanner(),
       h('div',{class:'fld'},h('span',{class:'lbl'},A('போட்டோஸ் (அதிகபட்சம் {n})').replace('{n}',MAX_PHOTOS)),grid),
-      pvBtn,F.pvOpen?h('div',{class:'fld'},h('div',{id:'dprev',class:'pprev'}),h('span',{class:'hint'},A('படம் தானா முழுசா பொருந்தும், வெட்டு இல்ல. வேற மாதிரி வேணும்னா படத்துல ✂ அழுத்தி நீயே வெட்டு.'))):null,
+      hlBox,pvBtn,F.pvOpen?h('div',{class:'fld'},h('div',{id:'dprev',class:'pprev'}),h('span',{class:'hint'},A('படம் தானா முழுசா பொருந்தும், வெட்டு இல்ல. வேற மாதிரி வேணும்னா படத்துல ✂ அழுத்தி நீயே வெட்டு.'))):null,
       fld(A('டீல் தலைப்பு'),'f-title',title),
       catBox,
       fld(A('விளக்கம்'),'f-desc',desc),
@@ -3459,7 +3516,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   function dealPrevPaint(){
     var box=$('dprev'); if(!box) return; box.replaceChildren();
     var np=F.newPrice===''?null:parseFloat(F.newPrice),op=F.oldPrice===''?0:parseFloat(F.oldPrice);
-    var d={id:'__prev',sample:true,title:F.title||A('டீல் தலைப்பு'),category:F.main||'Others',sub:F.sub||'Other',source:F.source,oldPrice:op>0?op:0,imgs:F.photos.slice(),offerText:F.offerText,extra:F.extra,coupon:F.coupon,desc:F.desc,createdAt:Date.now(),link:'',pinned:!!F.pinned};
+    var d={id:'__prev',sample:true,title:F.title||A('டீல் தலைப்பு'),category:F.main||'Others',sub:F.sub||'Other',source:F.source,oldPrice:op>0?op:0,imgs:F.photos.slice(),offerText:F.offerText,extra:F.extra,coupon:F.coupon,desc:F.desc,createdAt:Date.now(),link:'',pinned:!!F.pinned,hlStyle:F.hlStyle,hlText:F.hlText};
     if(np!=null&&np>=0) d.newPrice=np;
     try{
       [['grid','▦',A('கிரிட் (2 வரிசை)'),'feed vm-grid'],['list','☰',A('லிஸ்ட்'),'feed vm-list'],['big','▢',A('பெரிய கார்டு'),'feed']].forEach(function(o){
@@ -3485,7 +3542,6 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   async function submitDeal(){
     var np=F.newPrice===''?null:parseFloat(F.newPrice),op=F.oldPrice===''?0:parseFloat(F.oldPrice),lk=F.link.trim(),msg='';
     if(!F.title.trim()) msg=A('தலைப்பை எழுதுங்க.');
-    else if(np==null&&!F.offerText.trim()) msg=A('இப்போதைய விலை அல்லது சலுகை வாசகம் ஒண்ணாவது எழுதுங்க.');
     else if(np!=null&&!(np>=0)) msg=A('விலை சரியா இல்ல.');
     else if(!lk) msg=A('உன் affiliate லிங்கை ஒட்டுங்க.');
     else if(!safeUrl(lk)) msg=A('லிங்க் https:// ஓட தொடங்கணும்.');
@@ -3510,11 +3566,20 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     var now=Date.now();
     var data={title:F.title.trim(),category:F.main,sub:F.sub,source:F.source,storeName:F.source==='Other'?String(F.storeName||'').trim():'',oldPrice:op||0,link:safeUrl(lk),desc:F.desc.trim(),imgs:photos,
       createdAt:F.createdAt||now,checkedAt:now,expiresAt:isFinite(expMs)?expMs:0,coupon:F.coupon.trim(),extra:F.extra.trim(),offerText:F.offerText.trim(),videoUrl:safeUrl(F.video),
-      pinned:!!F.pinned,pick:!!F.pick,pk:pkRank(F.comm,F.pick),ended:!!F.ended,sample:false,offers:offs,noGame:!!F.noGame,inGame:!!F.inGame,allowCmt:!!F.allowCmt};
+      pinned:!!F.pinned,pick:!!F.pick,pk:pkRank(F.comm,F.pick),ended:!!F.ended,sample:false,offers:offs,noGame:!!F.noGame,inGame:!!F.inGame,allowCmt:!!F.allowCmt,hlStyle:F.hlStyle||'',hlText:String(F.hlText||'').trim()};
     if(np!=null) data.newPrice=np;
+    var fullData=data,rid0=F.id||'';
     try{
-      var rid=F.id; if(F.id) await setDeal(F.id,data); else rid=await addDeal(data);
-      privSave(rid,F.comm); try{ dupSaveFp(rid,data); F_DUPOK={} }catch(e){}
+      if(S.live&&photos.length&&photos.some(function(u){return /^data:image\//.test(u)})){
+        var th0=await encode(photos[0],480,.6);
+        if(!rid0){ rid0=''; for(var q0=0;q0<20;q0++) rid0+='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.charAt(Math.floor(Math.random()*62)) }
+        await S.db.collection('dealimgs').doc(rid0).set({imgs:photos,at:Date.now()});
+        data=Object.assign({},data,{imgs:[th0],nimg:photos.length,th:1}); FULL[rid0]=photos;
+      }
+    }catch(e){ data=fullData; rid0=F.id||'' }
+    try{
+      var rid=F.id; if(F.id) await setDeal(F.id,data); else if(rid0&&data.th){ await S.db.collection('deals').doc(rid0).set(data); rid=rid0 } else rid=await addDeal(data);
+      privSave(rid,F.comm); try{ dupSaveFp(rid,fullData); F_DUPOK={} }catch(e){}
       var wasEdit=!!F.id; if(!wasEdit) draftClear(); F=blankForm(); F.ok=wasEdit?A('மாற்றம் சேமிச்சாச்சு ✔'):A('டீல் போட்டாச்சு ✔ வாடிக்கையாளர் பார்வையில பாரு.'); S.stab='new'; renderSeller(); window.scrollTo(0,0);
     }catch(e){
       F.busy=false;F.err=A('சேமிக்க முடியல. இணைப்பை சரிபார்த்து மறுபடி முயற்சி பண்ணுங்க.');renderSeller();window.scrollTo(0,0);
@@ -3581,7 +3646,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     var d=r.d;
     if(!d&&S.live&&r.ca){ try{ var sn=await S.db.collection('deals').where('createdAt','==',r.ca).limit(5).get(); sn.docs.forEach(function(x){ if(x.id===r.id){ d=x.data()||{}; d.id=x.id } }) }catch(e){} }
     if(!d){ toast(A('பழைய டீலை திறக்க முடியல. டீல்ஸ் பட்டியல்ல தேடுங்க.')); return }
-    F=formFrom(d); S.stab='new'; renderSeller(); window.scrollTo(0,0);
+    editDeal(d);
   }
   function dupAgo(ms){ if(!ms) return ''; var n=Math.floor((Date.now()-ms)/864e5); return n<=0?A('இன்னைக்கு போட்டது'):A('{n} நாள் முன்னாடி போட்டது').replace('{n}',n) }
   function dupPop(kind,r,onGo){
@@ -3702,12 +3767,12 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
             d.allowCmt&&h('span',{class:'tg'},'💬'),
             safeUrl(d.videoUrl)&&h('span',{class:'tg'},A('🎬 வீடியோ')),
             h('span',{class:'cbadge',style:'--cc:'+catColor(d.category)},catEmoji(d.category)+' '+acat(d.category)+(d.sub&&d.sub!=='Other'?' › '+asub(d.sub):'')),h('span',{class:'tg'},d.source||'-'),
-            h('span',{class:'tg'},A('{n} படம்').replace('{n}',imgs.length)),
+            h('span',{class:'tg'},A('{n} படம்').replace('{n}',d.nimg||imgs.length)),
             hasPrice(d)&&h('span',{class:'tg'},inr(d.newPrice)+(p?' · '+p+'%':'')),
             z&&h('span',{class:'tg'},z.over?'₹'+z.n+'+':'≤₹'+z.n)),
           h('div',{class:'hint'},A('போட்டது {a}').replace('{a}',ago(d.createdAt||Date.now()))),
           h('div',{class:'racts'},
-            h('button',{type:'button',onclick:function(){F=formFrom(d);S.stab='new';renderSeller();window.scrollTo(0,0)}},A('திருத்து')),
+            h('button',{type:'button',onclick:function(){editDeal(d)}},A('திருத்து')),
             h('button',{type:'button',onclick:function(){patchUndo(d,{ended:!d.ended},d.ended?A('மறுபடி லைவ் ஆக்கியாச்சு'):A('முடிஞ்சதுனு குறிச்சாச்சு'))}},d.ended?A('மறுபடி லைவ்'):A('முடிஞ்சது')),
             h('button',{type:'button',onclick:function(){patchUndo(d,{pinned:!d.pinned},d.pinned?A('📌 எடுத்தாச்சு'):A('📌 மேல வச்சாச்சு'))}},d.pinned?A('📌 எடு'):A('📌 மேல வை')),
             h('button',{type:'button',onclick:function(){patchUndo(d,{allowCmt:!d.allowCmt},d.allowCmt?A('💬 கருத்து ஆஃப் ஆச்சு'):A('💬 கருத்து ஆன் ஆச்சு'))}},d.allowCmt?A('💬 கருத்து: ஆன்'):A('💬 கருத்து: ஆஃப்')),
