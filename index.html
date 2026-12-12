@@ -206,6 +206,10 @@ a{color:inherit}
 .slide{flex:0 0 100%;scroll-snap-align:center;height:100%}
 .slide img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;-webkit-user-drag:none}
 .off{position:absolute;left:10px;top:10px;background:var(--hot);color:#fff;font-weight:700;font-size:14px;padding:3px 10px;border-radius:999px;pointer-events:none}
+.newtab{position:absolute;left:0;top:0;z-index:2;background:linear-gradient(135deg,#22C55E,#15803D);color:#fff;font-weight:800;font-size:13px;letter-spacing:.5px;padding:4px 12px 4px 9px;border-radius:0 0 14px 0;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none}
+.feed.vm-grid .newtab,.feed.vm-list .newtab{font-size:10.5px;padding:2px 8px 2px 6px;border-radius:0 0 10px 0}
+.card.hasnew .off{top:34px}.feed.vm-grid .card.hasnew .off,.feed.vm-list .card.hasnew .off{top:24px}.feed.vm-grid.g3 .card.hasnew .off{top:20px;left:4px}
+[dir=rtl] .newtab{left:auto;right:0;border-radius:0 0 0 14px}
 .hlband{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#E8590C,#C62828);color:#fff;font-weight:800;font-size:17px;text-align:center;padding:7px 10px;letter-spacing:.3px;pointer-events:none}
 .hlbadge{position:absolute;right:8px;bottom:8px;min-width:64px;max-width:46%;background:#C62828;color:#fff;font-weight:800;font-size:15px;line-height:1.15;text-align:center;padding:10px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;transform:rotate(-6deg)}
 .feed.vm-grid .hlband,.feed.vm-list .hlband{font-size:11.5px;padding:4px 6px}.feed.vm-grid .hlbadge,.feed.vm-list .hlbadge{font-size:10.5px;min-width:0;padding:6px 7px}
@@ -1774,11 +1778,12 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
       coupon=h('div',{class:'coupon'},h('div',null,h('small',null,t('coupon')),h('code',null,d.coupon)),cb);
     }
     var showTimer=!ended&&typeof d.expiresAt==='number'&&d.expiresAt>Date.now()&&d.expiresAt-Date.now()<48*36e5;
-    return h('article',{class:'card'+(d.hlStyle==='glow'?' hlglow':''),'data-id':d.id},
+    return h('article',{class:'card'+(d.hlStyle==='glow'?' hlglow':'')+(isNew?' hasnew':''),'data-id':d.id},
       (function(){
         var m=gallery(d);
         if(p>0&&featOn('offb')) m.append(h('span',{class:'off'},t('off',{n:p})));
-        m.append(h('div',{class:'flags'},d.pinned&&!ended&&h('span',{class:'flag star'},'★'),isNew&&h('span',{class:'flag'},t('isNew')),loot&&h('span',{class:'flag loot'},t('loot')),(!ended&&endingSoon(d))&&h('span',{class:'flag loot'},'⏳ '+t('lastDay'))));
+        m.append(h('div',{class:'flags'},d.pinned&&!ended&&h('span',{class:'flag star'},'★'),loot&&h('span',{class:'flag loot'},t('loot')),(!ended&&endingSoon(d))&&h('span',{class:'flag loot'},'⏳ '+t('lastDay'))));
+        if(isNew) m.append(h('div',{class:'newtab'},t('isNew')));
         if(ended) m.append(h('div',{class:'ended'},t('ended')));
         if(!ended){ var _ht=String(d.hlText||d.offerText||'').trim(); if(_ht&&d.hlStyle==='band') m.append(h('div',{class:'hlband'},_ht)); else if(_ht&&d.hlStyle==='badge') m.append(h('div',{class:'hlbadge'},_ht)) }
         return m;
