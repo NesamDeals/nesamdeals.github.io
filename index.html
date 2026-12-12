@@ -19,7 +19,8 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@600;700;800&family=Arima+Madurai:wght@700;800&family=Kavivanar&family=Noto+Serif+Tamil:wght@700;800&family=Mukta+Malar:wght@700;800&family=Hind+Madurai:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@700;800&family=Hind+Madurai:wght@400;600&display=swap" rel="stylesheet">
+<script>window.addEventListener('load',function(){setTimeout(function(){try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Arima+Madurai:wght@700;800&family=Kavivanar&family=Noto+Serif+Tamil:wght@700;800&family=Mukta+Malar:wght@700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Gurmukhi:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap';document.head.appendChild(l)}catch(e){}},3500)})</script>
 <style>
 :root{
   /* Layout idea: royal-blue brand header (from the logo), yellow action buttons, red discount tags, swipeable photo cards in a day-grouped feed. */
@@ -1307,6 +1308,19 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     return out.slice(0,MAX_PHOTOS);
   }
   /* ---- speed: feed shows 1 small thumb; full photos live in dealimgs/{id}, loaded only when a deal is opened ---- */
+  var NEWC={src:null,n:0,ids:{}};
+  function newIds(){ /* the 10 most recently posted deals get the NEW tag; it moves on as newer deals arrive */
+    var a=S.deals; if(NEWC.src===a&&NEWC.n===a.length) return NEWC.ids;
+    var l=a.filter(function(x){return x&&!x.sample&&x.id!=='__prev'&&typeof x.createdAt==='number'}).sort(function(x,y){return y.createdAt-x.createdAt}).slice(0,10),m={};
+    l.forEach(function(x){m[x.id]=1}); NEWC={src:a,n:a.length,ids:m}; return m;
+  }
+  function spdInfo(){
+    var ms=S.loadMs||0,kb=0,big=0;
+    try{ performance.getEntriesByType('resource').forEach(function(r){ kb+=(r.transferSize||0) }); kb=Math.round(kb/1024) }catch(e){}
+    S.deals.forEach(function(d){ if(!d.th&&Array.isArray(d.imgs)&&d.imgs.some(function(u){return typeof u==='string'&&/^data:image\//.test(u)})) big++ });
+    var lvl=!ms?'':(ms<2500?'g':ms<5000?'y':'r');
+    return {ms:ms,kb:kb,big:big,lvl:lvl};
+  }
   var FULL={},FULLQ={};
   function fullPhotos(id){
     if(FULL[id]) return Promise.resolve(FULL[id]);
@@ -1718,7 +1732,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   }
 
   function card(d){
-    var p=pct(d),ended=isEnded(d),isNew=Date.now()-(d.createdAt||0)<864e5&&!ended,loot=p>=60&&!ended;
+    var p=pct(d),ended=isEnded(d),isNew=newIds()[d.id]===1&&!ended,loot=p>=60&&!ended;
     var link=safeUrl(d.link),title=dTitle(d),desc=dDesc(d);
     var ref=d.checkedAt||d.createdAt;
     var descEl=desc?h('p',{class:'desc'},desc):null,more=null;
@@ -2578,6 +2592,10 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     var root=$('seller'); root.replaceChildren();
     pendInit();
     if(!F) F=blankForm();
+    var sp=spdInfo(),spTxt=sp.ms?('⚡ '+(sp.ms/1000).toFixed(1)+A(' நொடி')+(sp.kb?' · '+(sp.kb>=1024?(sp.kb/1024).toFixed(1)+' MB':sp.kb+' KB'):'')):'';
+    root.append(sp.lvl?h('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin-bottom:8px;border-radius:12px;font-weight:700;background:'+(sp.lvl==='g'?'#DCFCE7;color:#14532D':sp.lvl==='y'?'#FEF3C7;color:#78350F':'#FEE2E2;color:#7F1D1D')},
+      h('span',null,(sp.lvl==='g'?'🟢 ':sp.lvl==='y'?'🟡 ':'🔴 ')+A('ஆப் வேகம்: ')+spTxt+(sp.lvl==='g'?A(' — நல்லா இருக்கு'):sp.lvl==='y'?A(' — கொஞ்சம் மெதுவு'):A(' — ரொம்ப மெதுவு'))),
+      sp.big?h('button',{type:'button',style:'margin-left:auto',onclick:function(){S.stab='more';renderSeller();window.scrollTo(0,0)}},A('பெரிய படம் உள்ள டீல்: ')+sp.big+A(' → சரி பண்ணு')):null):null);
     root.append(h('div',{class:'sbar'},h('b',null,A('🛠️ அட்மின் பேனல் (உனக்கு மட்டும்)')),
       h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
         h('button',{type:'button',onclick:function(){location.hash='home';route()}},A('வாடிக்கையாளர் பார்வை →')),
@@ -4237,7 +4255,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
   function trkAdd(path,by){ if(!trkOn()) return; var o=TRK.b,i; for(i=0;i<path.length-1;i++){ o=o[path[i]]=o[path[i]]||{} } o[path[i]]=(o[path[i]]||0)+(by||1) }
   function trkFlush(){ var b=TRK.b; if(!Object.keys(b).length||!trkOn()) return; TRK.b={}; try{ window.NESAM.track(dayKey(),b) }catch(e){} }
   var DCLAST={};
-  function dcOn(){ return !!(S.hosted&&S.live&&window.NESAM&&window.NESAM.inc) }
+  function dcOn(){ return !!(S.hosted&&S.live&&!S.admin&&!(!S._au&&lsGet('nesam-admdev','')==='1')&&window.NESAM&&window.NESAM.inc) }
   function dcInc(id,f,by){ if(!dcOn()) return; if(f==='c'){ var now=Date.now(); if(DCLAST[id]&&now-DCLAST[id]<3000) return; DCLAST[id]=now } try{ var o={}; o[f]=by||1; window.NESAM.inc('dcount',id,o).catch(function(){}) }catch(e){} }
   function engOnce(){ if(lsGet('nesam-eng','')!==dayKey()){ lsSet('nesam-eng',dayKey()); trkAdd(['eng']) } }
   function clk2(id){ dcInc(id,'c'); engOnce() }
@@ -5091,7 +5109,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
     S.unsub=S.db.collection('deals').orderBy('createdAt','desc').limit(S.limit).onSnapshot(function(snap){
       clearTimeout(slowT);
       S.deals=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)});
-      S.hitLimit=snap.size>=S.limit; S.loading=false;S.slow=false;
+      S.hitLimit=snap.size>=S.limit; S.loading=false;S.slow=false; if(!S.loadMs){ try{ S.loadMs=Math.round(performance.now()) }catch(e){} }
       if(!S.topUp&&S.limit<PAGE){ S.topUp=1; setTimeout(function(){ if(S.limit<PAGE){ S.limit=PAGE; subscribeDeals() } },4000) }
       pinXMerge(); loadPinX();
       if(typeof S.todayN!=='number') loadTodayCount();
