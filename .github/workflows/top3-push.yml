@@ -1,0 +1,21 @@
+name: Daily top 3 deals push
+
+on:
+  schedule:
+    - cron: '35 13 * * *'   # 7:05 PM India time
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install
+        run: npm install --no-save firebase-admin
+      - name: Send top 3 deals
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node .github/workflows/top3-push.js
