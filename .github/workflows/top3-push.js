@@ -70,6 +70,7 @@ function pct(d) {
       const r = res.responses[j];
       if (!r.success) {
         const code = r.error && r.error.code;
+        console.log('FAIL', code, r.error && r.error.message);
         if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {
           bad++; await db.collection('pushtokens').doc(part[j].id).delete().catch(() => {});
         }
