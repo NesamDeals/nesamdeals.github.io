@@ -2100,8 +2100,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   };
   function ot(k,v){ var s=(OT[S.lang]&&OT[S.lang][k]); if(s==null) s=OT.en[k]; if(s==null) s=k; if(v) for(var x in v) s=s.split('{'+x+'}').join(v[x]); return s }
   function oTot(o){ var m=0,n=0,c=0; (o.items||[]).forEach(function(x){ var np=Number(x.np)||0,mr=Number(x.mrp)||0; if(mr<np) mr=np; m+=mr; n+=np; c++ }); var sv=Math.max(0,m-n); return {m:m,n:n,c:c,sv:sv,pc:m>0?Math.round(sv/m*100):0} }
-  var OGE={m:"Men's",f:"Women's",fm:'Unisex',kb:"Boy's",kg:"Girl's",kk:'Kids',fam:'Family'};
-  function ogl(g){ return g==='f'?ot('f'):g==='fm'?'இருவருக்கும்':g==='kb'?'ஆண் குழந்தை':g==='kg'?'பெண் குழந்தை':g==='kk'?'குழந்தைகள் இருவருக்கும்':g==='fam'?'ஃபேமிலி':ot('m') }
+  var OGE={m:"Men's",f:"Women's",fm:'Style',kb:"Boy's",kg:"Girl's",kk:'Kids',fam:'Family'};
+  function ogl(g,adm){ if(g==='fm') return adm?'இருவருக்கும்':(S.og==='f'?ot('f'):S.og==='m'?ot('m'):ot('m')+' / '+ot('f')); if(g==='kk') return adm?'குழந்தைகள் இருவருக்கும்':(S.og==='k'&&S.og2==='kg'?'பெண் குழந்தை':S.og==='k'?'ஆண் குழந்தை':'குழந்தைகள்'); return g==='f'?ot('f'):g==='kb'?'ஆண் குழந்தை':g==='kg'?'பெண் குழந்தை':g==='fam'?'ஃபேமிலி':ot('m') }
   function oName(o){ return String(o.title||'').trim()||((OGE[o.gender]||"Men's")+' Look') }
   function oCard(o){
     var tt=oTot(o);
@@ -2934,7 +2934,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     S.outfits.forEach(function(o){
       var tt=oTot(o);
       box.append(h('div',{class:'oflr'},h('img',{src:safeImg(o.img)||PLACEHOLDER,alt:''}),
-        h('div',{class:'on'},h('b',null,oName(o)),h('small',null,ogl(o.gender)+' · '+tt.c+' '+A('பொருள்')+' · '+inr(tt.n))),
+        h('div',{class:'on'},h('b',null,oName(o)),h('small',null,ogl(o.gender,1)+' · '+tt.c+' '+A('பொருள்')+' · '+inr(tt.n))),
         h('button',{type:'button',onclick:function(){
           OF={id:o.id,title:o.title||'',gender:(['m','f','fm','kb','kg','kk','fam'].indexOf(o.gender)>=0?o.gender:'m'),img:o.img||'',createdAt:o.createdAt||0,busy:false,err:'',ok:'',
             items:(o.items||[]).map(function(x){ var _bs=['Amazon','Meesho','Flipkart','Myntra'],_s=x.s||'Amazon',_o=_bs.indexOf(_s)<0; return {n:x.n||'',s:_o?'Other':_s,sn:_o&&_s!=='Other'?_s:'',mrp:x.mrp?String(x.mrp):'',np:String(x.np==null?'':x.np),l:x.l||'',i:x.i||'',busy:false,msg:''} })};
