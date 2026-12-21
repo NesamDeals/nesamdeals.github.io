@@ -2100,8 +2100,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   };
   function ot(k,v){ var s=(OT[S.lang]&&OT[S.lang][k]); if(s==null) s=OT.en[k]; if(s==null) s=k; if(v) for(var x in v) s=s.split('{'+x+'}').join(v[x]); return s }
   function oTot(o){ var m=0,n=0,c=0; (o.items||[]).forEach(function(x){ var np=Number(x.np)||0,mr=Number(x.mrp)||0; if(mr<np) mr=np; m+=mr; n+=np; c++ }); var sv=Math.max(0,m-n); return {m:m,n:n,c:c,sv:sv,pc:m>0?Math.round(sv/m*100):0} }
-  var OGE={m:"Men's",f:"Women's",kb:"Boy's",kg:"Girl's",fam:'Family'};
-  function ogl(g){ return g==='f'?ot('f'):g==='kb'?'ஆண் குழந்தை':g==='kg'?'பெண் குழந்தை':g==='fam'?'ஃபேமிலி':ot('m') }
+  var OGE={m:"Men's",f:"Women's",fm:'Unisex',kb:"Boy's",kg:"Girl's",kk:'Kids',fam:'Family'};
+  function ogl(g){ return g==='f'?ot('f'):g==='fm'?'இருவருக்கும்':g==='kb'?'ஆண் குழந்தை':g==='kg'?'பெண் குழந்தை':g==='kk'?'குழந்தைகள் இருவருக்கும்':g==='fam'?'ஃபேமிலி':ot('m') }
   function oName(o){ return String(o.title||'').trim()||((OGE[o.gender]||"Men's")+' Look') }
   function oCard(o){
     var tt=oTot(o);
@@ -2111,7 +2111,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('div',{class:'opr'},h('small',null,ot('allBuy')),tt.m>tt.n?h('s',null,inr(tt.m)):null,h('strong',null,inr(tt.n))),
         tt.sv>0?h('span',{class:'osave'},ot('save',{x:inr(tt.sv)})):null,h('small',{class:'oest'},ot('est'))));
   }
-  function oFeedList(){ var a=S.outfits; if(S.og==='m'||S.og==='f'){ var b=a.filter(function(x){return x.gender===S.og}); if(b.length) a=b } return a }
+  function oFeedList(){ var a=S.outfits; if(S.og==='m'||S.og==='f'){ var b=a.filter(function(x){return x.gender===S.og||x.gender==='fm'}); if(b.length) a=b } return a }
   function oMini(o){
     var tt=oTot(o);
     return h('button',{type:'button',class:'omini','data-oid':o.id,onclick:function(){ openOutfit(o.id) }},
@@ -2176,7 +2176,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     [['',ot('all')],['m','👕 '+ot('m')],['f','👗 '+ot('f')],['k','🧒 குழந்தைகள்'],['fam','👨‍👩‍👧 ஃபேமிலி']].forEach(function(c){ chips.append(h('button',{class:'chip',type:'button','aria-pressed':S.og===c[0]?'true':'false',onclick:function(){ S.og=c[0]; S.og2=(c[0]==='k')?'kb':''; lsSet('nesam-og',c[0]); render() }},c[1])) });
     v.append(chips);
     if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 ஆண் குழந்தை'],['kg','👧 பெண் குழந்தை']].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
-    var a=S.outfits.filter(function(x){return !S.og||(S.og==='k'?x.gender===S.og2:x.gender===S.og)});
+    var a=S.outfits.filter(function(x){return !S.og||(S.og==='k'?(x.gender===S.og2||x.gender==='kk'):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm')))});
     if(!a.length){ v.append(h('div',{class:'empty'},h('b',null,ot('none')))); return }
     var _vm=S.olv||lsGet('nesam-olv','b'); if(['b','l','g2'].indexOf(_vm)<0) _vm='b'; S.olv=_vm;
     var _vs=h('div',{class:'ovs'}); [['b','▢'],['l','☰'],['g2','▦ 2']].forEach(function(m){ _vs.append(h('button',{type:'button','aria-label':m[0],'aria-pressed':_vm===m[0]?'true':'false',onclick:function(){ S.olv=m[0]; lsSet('nesam-olv',m[0]); render() }},m[1])) });
@@ -2918,7 +2918,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(x.s==='Other'&&!String(x.sn||'').trim()){ OF.err=A('பொருள் {n}: கடையின் பெயர் எழுது.').replace('{n}',k+1); renderSeller(); return }
       out.push({n:String(x.n).trim().slice(0,160),s:(x.s==='Other'?String(x.sn).trim():String(x.s||'')).slice(0,30),mrp:(mr>0?mr:0),np:np,l:lk,i:x.i||''});
     }
-    var data={title:String(OF.title||'').trim()||ofNextTitle(OF.gender),gender:(['m','f','kb','kg','fam'].indexOf(OF.gender)>=0?OF.gender:'m'),img:OF.img,items:out,createdAt:OF.createdAt||Date.now()};
+    var data={title:String(OF.title||'').trim()||ofNextTitle(OF.gender),gender:(['m','f','fm','kb','kg','kk','fam'].indexOf(OF.gender)>=0?OF.gender:'m'),img:OF.img,items:out,createdAt:OF.createdAt||Date.now()};
     if(JSON.stringify(data).length>950000){ OF.err=A('போட்டோஸ் ரொம்ப பெரிசு. சில பொருள் போட்டோவை நீக்கு.'); renderSeller(); return }
     OF.busy=true; renderSeller();
     try{
@@ -2936,7 +2936,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       box.append(h('div',{class:'oflr'},h('img',{src:safeImg(o.img)||PLACEHOLDER,alt:''}),
         h('div',{class:'on'},h('b',null,oName(o)),h('small',null,ogl(o.gender)+' · '+tt.c+' '+A('பொருள்')+' · '+inr(tt.n))),
         h('button',{type:'button',onclick:function(){
-          OF={id:o.id,title:o.title||'',gender:(['m','f','kb','kg','fam'].indexOf(o.gender)>=0?o.gender:'m'),img:o.img||'',createdAt:o.createdAt||0,busy:false,err:'',ok:'',
+          OF={id:o.id,title:o.title||'',gender:(['m','f','fm','kb','kg','kk','fam'].indexOf(o.gender)>=0?o.gender:'m'),img:o.img||'',createdAt:o.createdAt||0,busy:false,err:'',ok:'',
             items:(o.items||[]).map(function(x){ var _bs=['Amazon','Meesho','Flipkart','Myntra'],_s=x.s||'Amazon',_o=_bs.indexOf(_s)<0; return {n:x.n||'',s:_o?'Other':_s,sn:_o&&_s!=='Other'?_s:'',mrp:x.mrp?String(x.mrp):'',np:String(x.np==null?'':x.np),l:x.l||'',i:x.i||'',busy:false,msg:''} })};
           renderSeller(); window.scrollTo(0,0) }},'✏️'),
         armBtn('🗑️',A('உறுதியா?'),function(){ S.db.collection('outfits').doc(o.id).delete().then(function(){ if(S.oid===o.id) S.oid=''; if(OF&&OF.id===o.id) OF=ofBlank() }).catch(function(){ try{ toast(A('நீக்க முடியல')) }catch(e){} }) })));
@@ -2952,7 +2952,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     root.append(h('div',{class:'fld'},h('label',null,A('அவுட்ஃபிட் போட்டோ')),h('div',{class:'photos'},
       OF.img?h('div',{class:'ph'},h('img',{src:OF.img,alt:''}),h('button',{class:'x',type:'button','aria-label':A('நீக்கு'),onclick:function(){ OF.img=''; renderSeller() }},'×')):null,
       h('label',{class:'addph',for:'of-img'},OF.img?A('மாத்து'):A('+ போட்டோ'),hf))));
-    root.append(h('div',{class:'fld'},h('label',null,A('யாருக்கு')),h('div',{class:'ofwho'},[['m','👕 '+A('ஆண்')],['f','👗 '+A('பெண்')],['kb','👦 ஆண் குழந்தை'],['kg','👧 பெண் குழந்தை'],['fam','👨‍👩‍👧 ஃபேமிலி']].map(function(o){ return h('button',{type:'button','aria-pressed':OF.gender===o[0]?'true':'false',onclick:function(){ OF.gender=o[0]; renderSeller() }},o[1]) }))));
+    root.append(h('div',{class:'fld'},h('label',null,A('யாருக்கு')),h('div',{class:'ofwho'},[['m','👕 '+A('ஆண்')],['f','👗 '+A('பெண்')],['fm','👫 இருவருக்கும்'],['kb','👦 ஆண் குழந்தை'],['kg','👧 பெண் குழந்தை'],['kk','🧒 குழந்தைகள் இருவருக்கும்'],['fam','👨‍👩‍👧 ஃபேமிலி']].map(function(o){ return h('button',{type:'button',style:(o[0]==='fm'||o[0]==='kk')?'grid-column:1/-1':null,'aria-pressed':OF.gender===o[0]?'true':'false',onclick:function(){ OF.gender=o[0]; renderSeller() }},o[1]) }))));
     var tt=h('input',{type:'text',value:OF.title,placeholder:ofNextTitle(OF.gender)}); tt.addEventListener('input',function(){ OF.title=tt.value });
     root.append(h('div',{class:'fld'},h('label',null,A('பேரு (காலியா விட்டா தானா வரும்)')),tt));
     root.append(h('div',{class:'lbl',style:'margin:6px 0'},A('பொருட்கள் (வரம்பு இல்ல)')));
