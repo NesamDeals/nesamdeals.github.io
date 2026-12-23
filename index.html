@@ -858,6 +858,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
 body.stpage #disc2{display:none}
 .stcard{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
 .stcard>i{flex:0 0 46px;height:46px;border-radius:14px;color:#fff;font-style:normal;font-weight:800;font-size:22px;display:grid;place-items:center}
+.stcard>i.haslogo{border:1px solid var(--line);overflow:hidden}.stcard>i img{width:34px;height:34px;object-fit:contain}
 .stin{flex:1;min-width:0}.stin p{margin:2px 0;overflow-wrap:anywhere}.stin small{color:var(--muted)}
 .stcard>a{flex:none;background:var(--brand);color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13px;text-decoration:none}
 .legal{text-align:center;font-size:13px;margin:18px 0;overflow-wrap:anywhere}.legal a{color:var(--muted)}
@@ -5116,6 +5117,14 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function stSort(a,b){ return ((b.pin?1:0)-(a.pin?1:0))||((b.createdAt||0)-(a.createdAt||0)) }
   function stLive(){ var n=Date.now(); return (S.stores||[]).filter(function(x){return x.on!==false&&(!x.end||x.end>=n)&&safeUrl(x.link)}).sort(stSort) }
   function stColor(n){ return STC[n]||(n==='boAt'?'#C8102E':'#5B6385') }
+  var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com'};
+  /* logo: the one the admin uploaded, else the store's own site icon, else the first letter */
+  function stLogo(x){
+    var n=String(x.name||'?'),up=/^data:image\/(png|jpe?g|webp);base64,/.test(x.logo||'')?x.logo:'',d=ST_DOM[n.toLowerCase()],src=up||(d?'https://www.google.com/s2/favicons?domain='+d+'&sz=128':'');
+    var box=h('i',{style:'background:'+stColor(n)},n.charAt(0).toUpperCase());
+    if(src){ var im=h('img',{alt:n,referrerpolicy:'no-referrer'}); im.addEventListener('load',function(){ box.replaceChildren(im); box.style.background='#fff'; box.classList.add('haslogo') }); im.src=src }
+    return box;
+  }
   function stSeg(isHome){
     var br=$('browse'); if(!br) return;
     var bar=$('segbar'),box=$('storeview'),ta=S.lang==='ta';
@@ -5136,12 +5145,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(!ST_SEEN[x.id]){ ST_SEEN[x.id]=1; dcInc('s_'+x.id,'v') }
       var days=x.end?Math.max(1,Math.ceil((x.end-Date.now())/864e5)):0;
       return h('div',{class:'stcard'},
-        h('i',{style:'background:'+stColor(x.name)},String(x.name||'?').charAt(0).toUpperCase()),
+        stLogo(x),
         h('div',{class:'stin'},h('b',null,(x.pin?'📌 ':'')+x.name),h('p',null,x.offer),days?h('small',null,'⏳ '+(ta?'இன்னும் '+days+' நாள்':days+' days left')):null),
         h('a',{href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(){ dcInc('s_'+x.id,'c') }},ta?'கடைக்கு போ →':'Visit →'));
     }));
   }
-  function stBlank(){ return {id:null,name:'Flipkart',other:'',offer:'',link:'',end:'',comm:'',pin:false,on:true,createdAt:null,err:'',ok:'',busy:false} }
+  function stBlank(){ return {logo:'',id:null,name:'Flipkart',other:'',offer:'',link:'',end:'',comm:'',pin:false,on:true,createdAt:null,err:'',ok:'',busy:false} }
   function stFail(){ toast(A('மாத்த முடியல. மறுபடி முயற்சி பண்ணுங்க.')) }
   function stPinFull(id){ return (S.stores||[]).filter(function(x){return x.pin&&x.id!==id}).length>=ST_PIN_MAX }
   async function stSave(){
@@ -5154,7 +5163,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     else if(!S.live) msg=A('இது லைவ் ஆப்ல மட்டும் வேலை செய்யும்.');
     if(msg){ f.err=msg; f.ok=''; renderSeller(); return }
     var en=f.end?new Date(f.end+'T23:59:59').getTime():0;
-    var data={kind:'store',name:name.slice(0,30),offer:f.offer.trim().slice(0,120),link:link,end:isFinite(en)?en:0,pin:!!f.pin,on:!!f.on,createdAt:f.createdAt||Date.now()};
+    var data={kind:'store',name:name.slice(0,30),offer:f.offer.trim().slice(0,120),link:link,end:isFinite(en)?en:0,logo:f.logo||'',pin:!!f.pin,on:!!f.on,createdAt:f.createdAt||Date.now()};
     f.busy=true; f.err=''; renderSeller();
     try{
       var id=f.id;
@@ -5178,7 +5187,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('div',{class:'tags'},h('span',{class:'tg '+(x.on===false||end?'r':'g')},x.on===false?A('ஆஃப்ல இருக்கு'):end?A('தேதி முடிஞ்சது'):A('நடப்புல')),x.pin?h('span',{class:'tg y'},'📌'):null,cm!=null?h('span',{class:'tg y'},'💰 '+cm+'%'):null),
         h('div',{class:'hint'},'👆 '+(+c.c||0)+' · 👁 '+(+c.v||0)),
         h('div',{class:'racts'},
-          h('button',{type:'button',onclick:function(){ STF={id:x.id,name:ST_NAMES.indexOf(x.name)>=0?x.name:'Other',other:ST_NAMES.indexOf(x.name)>=0?'':x.name,offer:x.offer||'',link:x.link||'',end:dInput(x.end),comm:cm!=null?String(cm):'',pin:!!x.pin,on:x.on!==false,createdAt:x.createdAt||null,err:'',ok:'',busy:false}; renderSeller(); window.scrollTo(0,0) }},'✏️ '+A('திருத்து')),
+          h('button',{type:'button',onclick:function(){ STF={logo:x.logo||'',id:x.id,name:ST_NAMES.indexOf(x.name)>=0?x.name:'Other',other:ST_NAMES.indexOf(x.name)>=0?'':x.name,offer:x.offer||'',link:x.link||'',end:dInput(x.end),comm:cm!=null?String(cm):'',pin:!!x.pin,on:x.on!==false,createdAt:x.createdAt||null,err:'',ok:'',busy:false}; renderSeller(); window.scrollTo(0,0) }},'✏️ '+A('திருத்து')),
           h('button',{type:'button',onclick:function(){ if(!x.pin&&stPinFull(x.id)){ toast(A('3 கடை மட்டும்தான் Pin பண்ண முடியும்.')); return } S.db.collection('promos').doc(x.id).update({pin:!x.pin}).catch(stFail) }},x.pin?A('📌 எடு'):'📌 Pin'),
           h('button',{type:'button',onclick:function(){ S.db.collection('promos').doc(x.id).update({on:x.on===false}).catch(stFail) }},x.on===false?A('ஆன் பண்ணு'):A('ஆஃப் பண்ணு')),
           armBtn(A('நீக்கு'),A('உறுதியா?'),function(){ S.db.collection('promos').doc(x.id).delete().then(function(){ S.db.collection('dealpriv').doc('s_'+x.id).delete().catch(function(){}); toast('✔') }).catch(stFail) },'del')))));
@@ -5189,11 +5198,14 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     function inp(key,type,max,ph){ var i=h('input',{type:type,maxlength:max,value:f[key],placeholder:ph||''}); i.addEventListener('input',function(){f[key]=i.value}); return i }
     var sel=h('select',null,ST_NAMES.concat(['Other']).map(function(n){return h('option',{value:n},n)})); sel.value=f.name; sel.addEventListener('change',function(){f.name=sel.value;renderSeller()});
     var pin=h('input',{type:'checkbox'}); pin.checked=f.pin; pin.addEventListener('change',function(){f.pin=pin.checked});
+    var lf=h('input',{type:'file',accept:'image/*'});
+    lf.addEventListener('change',async function(){ if(!lf.files[0]) return; try{ f.logo=await encode(await readFile(lf.files[0]),128,.9,true); f.err='' }catch(e){ f.err=A('இந்த படத்தை படிக்க முடியல.') } renderSeller() });
     var wrap=h('div',null,
       h('div',{class:'panel'},h('h2',null,f.id?A('கடையை திருத்து'):A('➕ புது கடை ஆஃபர்')),
         h('p',{class:'err',role:'alert',hidden:f.err?null:true},f.err),h('p',{class:'ok',hidden:f.ok?null:true},f.ok),
         fld(A('கடை'),'st-n',sel),
         f.name==='Other'?fld(A('கடை பெயர்'),'st-o',inp('other','text',30)):null,
+        h('div',{class:'fld'},h('span',{class:'lbl'},A('கடை லோகோ (optional)')),h('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('div',{class:'stcard',style:'border:0;padding:0;background:none'},stLogo({name:f.name==='Other'?f.other:f.name,logo:f.logo})),lf,f.logo?h('button',{type:'button',class:'chip',onclick:function(){f.logo='';renderSeller()}},A('லோகோவை எடு')):null),h('span',{class:'hint'},A('Flipkart, Amazon மாதிரி கடைக்கு லோகோ தானா வரும். மத்த கடைக்கு படம் போடுங்க.'))),
         fld(A('ஆஃபர்'),'st-f',inp('offer','text',120,'Fashion 50-80% off')),
         fld(A('அஃபிலியேட் லிங்க்'),'st-l',inp('link','url',600,'https://')),
         fld(A('முடியும் தேதி (optional)'),'st-e',inp('end','date',10)),
