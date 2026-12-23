@@ -3063,12 +3063,13 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function advLoad(force){
     if(!S.live||!S.db||ADV.busy) return;
     if(!force&&ADV.deals&&Date.now()-ADV.at<600000) return;
+    if(!force){ var sv=lsGet('tp-adv',null); if(sv&&sv.d&&Date.now()-sv.at<216e5){ ADV.deals=sv.d; ADV.at=Date.now(); ADV.err=false; setTimeout(function(){ if(S.view==='seller'&&S.stab==='dash') try{renderSeller()}catch(e){} },0); return } }
     ADV.busy=true;
     var m=new Date(); m.setHours(0,0,0,0);
     try{
       S.db.collection('deals').where('createdAt','>=',m.getTime()-6*864e5).limit(500).get().then(function(sn){
         ADV.deals=sn.docs.map(function(x){ var o=x.data()||{}; return {c:normCat(o.category),p:(typeof o.newPrice==='number'?o.newPrice:0),t:o.createdAt||0,ok:!!o.title&&!o.sample} }).filter(function(o){return o.ok});
-        ADV.at=Date.now(); ADV.busy=false; ADV.err=false;
+        ADV.at=Date.now(); ADV.busy=false; ADV.err=false; lsSet('tp-adv',{at:ADV.at,d:ADV.deals});
         if(S.view==='seller'&&S.stab==='dash') try{renderSeller()}catch(e){}
       }).catch(function(){ ADV.busy=false; ADV.err=true; ADV.at=Date.now(); try{advPaint()}catch(e){} });
     }catch(e){ ADV.busy=false; ADV.err=true }
@@ -5380,9 +5381,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function loadTodayCount(){
     if(!S.live||!S.db) return;
     var m=new Date(); m.setHours(0,0,0,0);
+    var tc=lsGet('tp-today',null);
+    if(tc&&tc.day===m.getTime()&&Date.now()-tc.at<590000){ if(S.todayN!==tc.n){ S.todayN=tc.n; setTimeout(function(){ if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} },0) } return }
     try{
       S.db.collection('deals').where('createdAt','>=',m.getTime()).limit(500).get().then(function(sn){
         var n=0; sn.docs.forEach(function(dd){ var x=dd.data()||{}; if(x.sample||!x.title||isEnded(x)||isExpired(x)||isHiddenCat(normCat(x.category))) return; if(x.auto&&!S.admin&&!(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)) return; n++ });
+        lsSet('tp-today',{day:m.getTime(),at:Date.now(),n:n});
         if(S.todayN!==n){ S.todayN=n; if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} }
       }).catch(function(){});
     }catch(e){}
