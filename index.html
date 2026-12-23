@@ -1266,7 +1266,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function imgBudget(n){ return IMG_BUDGET+Math.max(0,n-5)*25000 }
 
   var S={store:'',deals:[],settings:{},cat:(function(){ try{ var c=JSON.parse(localStorage.getItem('nesam-lastcat')||'"all"'); return typeof c==='string'&&c?c:'all' }catch(e){ return 'all' } })(),main:'',sub:'',redirected:false,cleaned:false,q:'',tab:'home',sort:'new',vm:'grid',ct:'',last:false,zone:'',view:'shop',stab:'dash',focus:'',
-    admin:false,hosted:false,live:false,loading:true,slow:false,saved:new Set(),db:null,lang:'ta',limit:FIRST,hitLimit:false,unsub:null,reacts:{},dc:{},promos:[],replies:[],setReady:false,outfits:[],oid:'',og:'',olimit:10,oLoaded:false,ohit:false,oFrom:'',oY:0,oHist:false,nf:'deal',ooff:0,ovm:'list'};
+    admin:false,hosted:false,live:false,loading:true,slow:false,saved:new Set(),db:null,lang:'ta',limit:FIRST,hitLimit:false,unsub:null,reacts:{},dc:{},promos:[],replies:[],setReady:false,outfits:[],oid:'',og:'',olimit:6,oLoaded:false,ohit:false,oFrom:'',oY:0,oHist:false,nf:'deal',ooff:0,ovm:'list'};
   try{ S.og=lsGet('nesam-og','')||''; if(['m','f','k','fam'].indexOf(S.og)<0) S.og=''; S.og2=(S.og==='k')?'kb':''; S.ovm=lsGet('nesam-ovm','list'); if(['l','g2','g3','list'].indexOf(S.ovm)<0) S.ovm='list'; var _oo=parseInt(lsGet('nesam-ooff',0),10)||0; S.ooff=_oo; lsSet('nesam-ooff',_oo+1) }catch(e){}
 
   /* ============ helpers ============ */
@@ -2198,18 +2198,25 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     v.append(chips);
     if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 '+okl('ஆண் குழந்தை','Boy')],['kn','👶 '+okl('நியூ பார்ன்','New Born')],['kg','👧 '+okl('பெண் குழந்தை','Girl')]].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
     var a=S.outfits.filter(function(x){return !S.og||(S.og==='k'?(x.gender===S.og2||(x.gender==='kk'&&S.og2!=='kn')):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm')))});
-    if(!a.length){ v.append(h('div',{class:'empty'},h('b',null,ot('none')))); if(S.ohit) v.append(h('button',{class:'moreb',type:'button',onclick:function(){ S.olimit+=10; subscribeOutfits() }},ot('more'))); return }
+    var fk=S.og==='k'?S.og2:S.og,fst=fk?ofFetch(fk):'';
+    if(!a.length){ v.append(h('div',{class:'empty'},h('b',null,(fst==='busy'||!S.oLoaded)&&S.live?t('loading'):ot('none')))); return }
     var _vm=S.olv||lsGet('nesam-olv','b'); if(['b','l','g2'].indexOf(_vm)<0) _vm='b'; S.olv=_vm;
     var _vs=h('div',{class:'ovs'}); [['b','▢'],['l','☰'],['g2','▦ 2']].forEach(function(m){ _vs.append(h('button',{type:'button','aria-label':m[0],'aria-pressed':_vm===m[0]?'true':'false',onclick:function(){ S.olv=m[0]; lsSet('nesam-olv',m[0]); render() }},m[1])) });
     v.append(h('div',{class:'ovb'},h('span',{class:'ovn'},''),_vs));
     v.append(h('div',{class:'olist ov-'+_vm},a.map(_vm==='l'?oMini:oCard)));
-    if(S.ohit) v.append(h('button',{class:'moreb',type:'button',onclick:function(){ S.olimit+=10; subscribeOutfits() }},ot('more')));
+    if(S.ohit&&(!fk||fst==='err')) v.append(h('button',{class:'moreb',type:'button',onclick:function(){ S.olimit+=10; subscribeOutfits() }},ot('more')));
   }
+  var OFQ={m:['m','fm'],f:['f','fm'],kb:['kb','kk'],kg:['kg','kk'],kn:['kn'],fam:['fam']};
+  function ofDocs(sn){ return sn.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return Array.isArray(x.items)&&x.items.length}) }
+  function ofMerge(){ var seen={},a=(S.olive||[]).slice(); a.forEach(function(o){seen[o.id]=1}); Object.keys(S.ox||{}).forEach(function(id){ if(!seen[id]) a.push(S.ox[id]) }); S.outfits=a.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0)}) }
+  function ofFetch(k){ if(!S.live||!S.db||!OFQ[k]) return 'ok'; S.ogot=S.ogot||{}; if(S.ogot[k]) return S.ogot[k]; S.ogot[k]='busy';
+    S.db.collection('outfits').where('gender','in',OFQ[k]).get().then(function(sn){ S.ox=S.ox||{}; ofDocs(sn).forEach(function(o){S.ox[o.id]=o}); S.ogot[k]='ok'; ofMerge(); if(S.view!=='seller'&&!S.focus) render() }).catch(function(){ S.ogot[k]='err'; if(S.view!=='seller'&&!S.focus) render() });
+    return 'busy' }
   function subscribeOutfits(){
     if(!S.live||!S.db) return;
     if(S.ounsub){ try{S.ounsub()}catch(e){} }
     S.ounsub=S.db.collection('outfits').orderBy('createdAt','desc').limit(S.olimit).onSnapshot(function(sn){
-      S.outfits=sn.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return Array.isArray(x.items)&&x.items.length});
+      S.olive=ofDocs(sn); if(S.view==='seller') S.outfits=S.olive; else ofMerge();
       S.ohit=sn.size>=S.olimit;
       var first=!S.oLoaded; S.oLoaded=true;
       if(first) oRestore();
@@ -2966,7 +2973,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
           OF={id:o.id,title:o.title||'',gender:(['m','f','fm','kb','kg','kn','kk','fam'].indexOf(o.gender)>=0?o.gender:'m'),img:o.img||'',createdAt:o.createdAt||0,busy:false,err:'',ok:'',
             items:(o.items||[]).map(function(x){ var _bs=['Amazon','Meesho','Flipkart','Myntra'],_s=x.s||'Amazon',_o=_bs.indexOf(_s)<0; return {n:x.n||'',s:_o?'Other':_s,sn:_o&&_s!=='Other'?_s:'',mrp:x.mrp?String(x.mrp):'',np:String(x.np==null?'':x.np),l:x.l||'',i:x.i||'',busy:false,msg:''} })};
           renderSeller(); window.scrollTo(0,0) }},'✏️'),
-        armBtn('🗑️',A('உறுதியா?'),function(){ S.db.collection('outfits').doc(o.id).delete().then(function(){ if(S.oid===o.id) S.oid=''; if(OF&&OF.id===o.id) OF=ofBlank() }).catch(function(){ try{ toast(A('நீக்க முடியல')) }catch(e){} }) })));
+        armBtn('🗑️',A('உறுதியா?'),function(){ S.db.collection('outfits').doc(o.id).delete().then(function(){ if(S.ox) delete S.ox[o.id]; if(S.oid===o.id) S.oid=''; if(OF&&OF.id===o.id) OF=ofBlank() }).catch(function(){ try{ toast(A('நீக்க முடியல')) }catch(e){} }) })));
     });
     if(S.ohit) box.append(h('button',{type:'button',class:'moreb',onclick:function(){ S.olimit+=10; subscribeOutfits() }},A('மேலும் காட்டு')));
   }
@@ -5388,8 +5395,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var tc=lsGet('tp-today',null);
     if(tc&&tc.day===m.getTime()&&Date.now()-tc.at<1800000){ if(S.todayN!==tc.n){ S.todayN=tc.n; setTimeout(function(){ if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} },0) } return }
     try{
-      S.db.collection('deals').where('createdAt','>=',m.getTime()).limit(500).get().then(function(sn){
-        var n=0; sn.docs.forEach(function(dd){ var x=dd.data()||{}; if(x.sample||!x.title||isEnded(x)||isExpired(x)||isHiddenCat(normCat(x.category))) return; if(x.auto&&!S.admin&&!(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)) return; n++ });
+      var tq=S.db.collection('deals').where('createdAt','>=',m.getTime()); if(typeof tq.count!=='function') return;
+      tq.count().then(function(n){
+        if(typeof n!=='number') return;
         lsSet('tp-today',{day:m.getTime(),at:Date.now(),n:n});
         if(S.todayN!==n){ S.todayN=n; if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} }
       }).catch(function(){});
@@ -5421,6 +5429,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       S.hitLimit=snap.size>=S.limit; S.loading=false;S.slow=false; if(!S.loadMs){ try{ S.loadMs=Math.round(performance.now()) }catch(e){} }
       if(!S.topUp&&S.limit<PAGE){ S.topUp=1; setTimeout(function(){ if(S.limit<PAGE){ S.limit=PAGE; subscribeDeals() } },4000) }
       pinXMerge(); loadPinX();
+      if(!S.admin&&S.dcSome&&lsGet('nesam-admdev','0')!=='1') S.dcSome();
       if(typeof S.todayN!=='number') loadTodayCount();
       if(!S.ounsub) { try{ subscribeOutfits() }catch(e){} }
       if(S.admin&&!S.cleaned){S.cleaned=true;cleanupOld();}
@@ -5461,8 +5470,13 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(!(S.view==='seller'&&S.stab!=='list'&&S.stab!=='dash')) render(); else renderChrome();
     },function(){ S.setReady=true });
     subscribeDeals();
+    try{ subscribeOutfits() }catch(e){}
     S.dcLive=false;
-    function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else { if(lsGet('nesam-admdev','0')==='1') return; var cc=lsGet('tp-dc',null); if(cc&&cc.m&&Date.now()-cc.at<1800000){ S.dc=cc.m; setTimeout(dcPaint,0) } else db.collection('dcount').get().then(function(sn){ cb(sn); lsSet('tp-dc',{at:Date.now(),m:S.dc}) }).catch(function(){}) } }catch(e){} }
+    function dcSome(){ if(S.dcLive) return; S.dcHave=S.dcHave||{};
+      var ids=(S.deals||[]).map(function(d){return d.id}).filter(function(id){return !S.dcHave[id]}); ids.forEach(function(id){S.dcHave[id]=1});
+      for(var i=0;i<ids.length;i+=30){ db.collection('dcount').where('__name__','in',ids.slice(i,i+30)).get().then(function(sn){ var m=Object.assign({},S.dc||{}); sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint() }).catch(function(){}) } }
+    S.dcSome=dcSome;
+    function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else if(lsGet('nesam-admdev','0')!=='1') dcSome(); }catch(e){} }
     S.dcSub=dcSub; dcSub(false);
     try{ db.collection('reacts').onSnapshot(function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.reacts=m; rxPaint() },function(){}) }catch(e){}
     try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'}); S.stores=all.filter(function(o){return o.kind==='store'}).sort(stSort); try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
