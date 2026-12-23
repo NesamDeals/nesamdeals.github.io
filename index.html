@@ -2120,7 +2120,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function ot(k,v){ var s=(OT[S.lang]&&OT[S.lang][k]); if(s==null) s=OT.en[k]; if(s==null) s=k; if(v) for(var x in v) s=s.split('{'+x+'}').join(v[x]); return s }
   function oTot(o){ var m=0,n=0,c=0; (o.items||[]).forEach(function(x){ var np=Number(x.np)||0,mr=Number(x.mrp)||0; if(mr<np) mr=np; m+=mr; n+=np; c++ }); var sv=Math.max(0,m-n); return {m:m,n:n,c:c,sv:sv,pc:m>0?Math.round(sv/m*100):0} }
   var OGE={m:"Men's",f:"Women's",fm:'Style',kb:"Boy's",kg:"Girl's",kk:'Kids',fam:'Family'};
-  function ogl(g,adm){ if(g==='fm') return adm?'இருவருக்கும்':(S.og==='f'?ot('f'):S.og==='m'?ot('m'):ot('m')+' / '+ot('f')); if(g==='kk') return adm?'குழந்தைகள் இருவருக்கும்':(S.og==='k'&&S.og2==='kg'?'பெண் குழந்தை':S.og==='k'?'ஆண் குழந்தை':'குழந்தைகள்'); return g==='f'?ot('f'):g==='kb'?'ஆண் குழந்தை':g==='kg'?'பெண் குழந்தை':g==='fam'?'ஃபேமிலி':ot('m') }
+  function okl(ta,en){ return S.lang==='ta'?ta:en }
+  function ogl(g,adm){ if(g==='fm') return adm?'இருவருக்கும்':(S.og==='f'?ot('f'):S.og==='m'?ot('m'):ot('m')+' / '+ot('f')); if(g==='kk') return adm?'குழந்தைகள் இருவருக்கும்':(S.og==='k'&&S.og2==='kg'?okl('பெண் குழந்தை','Girl'):S.og==='k'?okl('ஆண் குழந்தை','Boy'):okl('குழந்தைகள்','Kids')); return g==='f'?ot('f'):g==='kb'?okl('ஆண் குழந்தை','Boy'):g==='kg'?okl('பெண் குழந்தை','Girl'):g==='fam'?okl('ஃபேமிலி','Family'):ot('m') }
   function oName(o){ return String(o.title||'').trim()||((OGE[o.gender]||"Men's")+' Look') }
   function oCard(o){
     var tt=oTot(o);
@@ -2192,9 +2193,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(S.oid&&!o){ v.append(h('div',{class:'empty'},h('b',null,t('loading')))); return }
     v.append(h('h2',{class:'ptitle'},'👕👗 '+ot('title')));
     var chips=h('div',{class:'chips',style:'margin-bottom:10px;flex-wrap:wrap;overflow:visible'});
-    [['',ot('all')],['m','👕 '+ot('m')],['f','👗 '+ot('f')],['k','🧒 குழந்தைகள்'],['fam','👨‍👩‍👧 ஃபேமிலி']].forEach(function(c){ chips.append(h('button',{class:'chip',type:'button','aria-pressed':S.og===c[0]?'true':'false',onclick:function(){ S.og=c[0]; S.og2=(c[0]==='k')?'kb':''; lsSet('nesam-og',c[0]); render() }},c[1])) });
+    [['',ot('all')],['m','👕 '+ot('m')],['f','👗 '+ot('f')],['k','🧒 '+okl('குழந்தைகள்','Kids')],['fam','👨‍👩‍👧 '+okl('ஃபேமிலி','Family')]].forEach(function(c){ chips.append(h('button',{class:'chip',type:'button','aria-pressed':S.og===c[0]?'true':'false',onclick:function(){ S.og=c[0]; S.og2=(c[0]==='k')?'kb':''; lsSet('nesam-og',c[0]); render() }},c[1])) });
     v.append(chips);
-    if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 ஆண் குழந்தை'],['kg','👧 பெண் குழந்தை']].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
+    if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 '+okl('ஆண் குழந்தை','Boy')],['kg','👧 '+okl('பெண் குழந்தை','Girl')]].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
     var a=S.outfits.filter(function(x){return !S.og||(S.og==='k'?(x.gender===S.og2||x.gender==='kk'):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm')))});
     if(!a.length){ v.append(h('div',{class:'empty'},h('b',null,ot('none')))); return }
     var _vm=S.olv||lsGet('nesam-olv','b'); if(['b','l','g2'].indexOf(_vm)<0) _vm='b'; S.olv=_vm;
@@ -5154,7 +5155,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       var days=x.end?Math.max(1,Math.ceil((x.end-Date.now())/864e5)):0;
       return h('div',{class:'stcard'},
         stLogo(x),
-        h('div',{class:'stin'},h('b',null,(x.pin?'📌 ':'')+x.name),h('p',null,x.offer),days?h('small',null,'⏳ '+(ta?'இன்னும் '+days+' நாள்':days+' days left')):null),
+        h('div',{class:'stin'},h('b',null,(x.pin?'📌 ':'')+x.name),h('p',null,(!ta&&/[\u0B80-\u0BFF]/.test(x.offer))?'See today\'s offers on '+x.name:x.offer),days?h('small',null,'⏳ '+(ta?'இன்னும் '+days+' நாள்':days+' days left')):null),
         h('a',{href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(){ dcInc('s_'+x.id,'c') }},ta?'கடைக்கு போ →':'Visit →'));
     }));
   }
