@@ -4304,9 +4304,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var th=THEMES.filter(function(x){return x.id==='blue'})[0];
     var hdr=th.hdr,brand=th.brand,bd=th.bd;
     if(mo){ md=mo.m; hdr=mo.hdr; brand=mo.hdr; bd=mo.m==='dark'?'#8CB3FF':mo.hdr; bgv=mo.bg||''; radv=mo.rad||'' }
-    if(fa){ md='light'; hdr=fa.a; brand=fa.a; bd=fa.a; bgv=fa.bg }
+    if(fa&&!mo){ md='light'; hdr=fa.a; brand=fa.a; bd=fa.a; bgv=fa.bg }
     document.documentElement.setAttribute('data-theme',md==='dark'?'dark':'light');
-    document.documentElement.setAttribute('data-model',(mo&&!fa)?mo.id:'');
+    document.documentElement.setAttribute('data-model',mo?mo.id:'');
     if(S.shape==null){ var _sh=lsGet('nesam-shape','')||''; S.shape=SHAPES.some(function(x){return x.id===_sh})?_sh:'' }
     document.documentElement.setAttribute('data-shape',S.shape||'');
     if(S.cs==null){ var _cs=lsGet('nesam-cs','')||''; S.cs=(_cs==='clean')?'clean':'' }
