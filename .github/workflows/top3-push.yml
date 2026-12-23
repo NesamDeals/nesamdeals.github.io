@@ -1,8 +1,6 @@
 name: Daily top 3 deals push
 
 on:
-  schedule:
-    - cron: '35 13 * * *'   # 7:05 PM India time
   workflow_dispatch:
 
 jobs:
