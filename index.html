@@ -1431,7 +1431,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
           var big=arr.some(function(u){return typeof u==='string'&&/^data:image\//.test(u)});
           if(x.th||!big){ SPD.skip++; continue }
           try{
-            var thumb=await encode(arr[0],480,.6);
+            var thumb=await encode(arr[0],720,.78);
             await S.db.collection('dealimgs').doc(id).set({imgs:arr,at:Date.now()});
             await S.db.collection('deals').doc(id).update({imgs:[thumb],nimg:arr.length,th:1});
             SPD.done++;
@@ -2924,7 +2924,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(res.store) it.s=res.store;
       if(res.price&&it.np==='') it.np=String(res.price);
       if(res.mrp&&res.price&&res.mrp>res.price&&it.mrp==='') it.mrp=String(res.mrp);
-      if(res.image&&!it.i){ try{ it.i=await encode(res.image,220,.62) }catch(e){ if(safeImg(res.image)) it.i=res.image } }
+      if(res.image&&!it.i){ try{ it.i=await encode(res.image,400,.78) }catch(e){ if(safeImg(res.image)) it.i=res.image } }
       it.msg=A('எடுத்தாச்சு ✔ சரிபாரு. வராததை நீயே எழுது.');
     } else it.msg=A('எடுக்க முடியல 😕 நீயே எழுது.');
     it.busy=false; renderSeller();
@@ -2973,7 +2973,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var wrap=h('div',null),root=h('div',{class:'panel'});
     root.append(h('h2',null,OF.id?A('✏️ அவுட்ஃபிட் மாத்து'):A('👗 புது அவுட்ஃபிட்')),h('p',{class:'err',role:'alert',hidden:OF.err?null:true},OF.err),h('p',{class:'ok',hidden:OF.ok?null:true},OF.ok));
     var hf=h('input',{type:'file',id:'of-img',accept:'image/*'});
-    hf.addEventListener('change',async function(){ var f=hf.files&&hf.files[0]; if(!f) return; try{ OF.img=await encode(await readFile(f),720,.7); OF.err='' }catch(e){ OF.err=A('போட்டோவை படிக்க முடியல.') } renderSeller() });
+    hf.addEventListener('change',async function(){ var f=hf.files&&hf.files[0]; if(!f) return; try{ OF.img=await encode(await readFile(f),1280,.82); OF.err='' }catch(e){ OF.err=A('போட்டோவை படிக்க முடியல.') } renderSeller() });
     root.append(h('div',{class:'fld'},h('label',null,A('அவுட்ஃபிட் போட்டோ')),h('div',{class:'photos'},
       OF.img?h('div',{class:'ph'},h('img',{src:OF.img,alt:''}),h('button',{class:'x',type:'button','aria-label':A('நீக்கு'),onclick:function(){ OF.img=''; renderSeller() }},'×')):null,
       h('label',{class:'addph',for:'of-img'},OF.img?A('மாத்து'):A('+ போட்டோ'),hf))));
@@ -2983,7 +2983,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     root.append(h('div',{class:'lbl',style:'margin:6px 0'},A('பொருட்கள் (வரம்பு இல்ல)')));
     OF.items.forEach(function(it,i){
       var fi=h('input',{type:'file',id:'ofi-'+i,accept:'image/*',style:'display:none'});
-      fi.addEventListener('change',async function(){ var f=fi.files&&fi.files[0]; if(!f) return; try{ it.i=await encode(await readFile(f),220,.62) }catch(e){} renderSeller() });
+      fi.addEventListener('change',async function(){ var f=fi.files&&fi.files[0]; if(!f) return; try{ it.i=await encode(await readFile(f),400,.78) }catch(e){} renderSeller() });
       var lk=h('input',{type:'url',inputmode:'url',value:it.l,placeholder:'affiliate link https://…'}); lk.addEventListener('input',function(){ it.l=lk.value });
       var nm=h('input',{type:'text',value:it.n,placeholder:A('பொருள் பேரு (எ.கா. சட்டை)')}); nm.addEventListener('input',function(){ it.n=nm.value });
       var mr=h('input',{type:'number',inputmode:'decimal',value:it.mrp,placeholder:'MRP ₹'}); mr.addEventListener('input',function(){ it.mrp=mr.value });
@@ -3702,7 +3702,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var fullData=data,rid0=F.id||'';
     try{
       if(S.live&&photos.length&&photos.some(function(u){return /^data:image\//.test(u)})){
-        var th0=await encode(photos[0],480,.6);
+        var th0=await encode(photos[0],720,.78);
         if(!rid0){ rid0=''; for(var q0=0;q0<20;q0++) rid0+='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.charAt(Math.floor(Math.random()*62)) }
         await S.db.collection('dealimgs').doc(rid0).set({imgs:photos,at:Date.now()});
         data=Object.assign({},data,{imgs:[th0],nimg:photos.length,th:1}); FULL[rid0]=photos;
