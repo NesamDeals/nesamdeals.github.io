@@ -2090,19 +2090,19 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       var pins=list.filter(function(d){return d.pinned}),rest=list.filter(function(d){return !d.pinned});
       if(pins.length){ feed.append(h('div',{class:'day star'},'📌 '+t('pinned'))); pins.forEach(function(d){feed.append(card(d));shown.push(d)}); if(rest.length) feed.append(h('div',{class:'pinsep'},h('i',null),h('span',null,S.lang==='ta'?'மற்ற டீல்கள்':'More deals'),h('i',null))); }
       if(HOTEL) feed.append(HOTEL);
-      var shc=false,oSlot=0,oOk=(S.cat==='all'&&!S.last&&S.outfits.length>0);
+      var shc=false,oSlot=0,oOk=((S.cat==='all'||!!OCAT[S.cat])&&!S.last&&S.outfits.length>0);
       rest.forEach(function(d,ix){
         feed.append(card(d)); shown.push(d);
-        if(oOk&&(ix+1)%10===0){ var oc=oFeedCard(oSlot); if(oc){ oSlot++; feed.append(oc) } }
+        if(oOk&&(ix+1)%12===0){ var oc=oFeedCard(oSlot); if(oc){ oSlot++; feed.append(oc) } }
       });
     } else { list.forEach(function(d,i){feed.append(card(d));shown.push(d)}); }
     if(S.live&&S.hitLimit){
       if('IntersectionObserver' in window){
         var mb=h('div',{class:'moreb auto','aria-hidden':'true'},'⏳');
         feed.append(mb);
-        var mio=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ mio.disconnect(); S.limit+=PAGE; subscribeDeals() } },{rootMargin:'600px'}); mio.observe(mb);
+        var mio=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ mio.disconnect(); S.limit+=Math.max(PAGE,S.limit); subscribeDeals() } },{rootMargin:'600px'}); mio.observe(mb);
       } else {
-        feed.append(h('button',{class:'moreb',type:'button',onclick:function(){S.limit+=PAGE;subscribeDeals()}},t('moreDeals')));
+        feed.append(h('button',{class:'moreb',type:'button',onclick:function(){S.limit+=Math.max(PAGE,S.limit);subscribeDeals()}},t('moreDeals')));
       }
     }
     if(isHome&&!S.q&&!S.zone&&!S.last&&!S.hitLimit&&shown.length>=4) feed.append(h('div',{class:'allseen'},S.lang==='ta'?'✅ இன்றைய டீல்கள் எல்லாம் பார்த்துவிட்டீர்கள். புதியவை வந்தால் இங்கே தெரியும்.':'✅ You have seen all of today\'s deals. New ones will appear here.'));
@@ -2119,9 +2119,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   };
   function ot(k,v){ var s=(OT[S.lang]&&OT[S.lang][k]); if(s==null) s=OT.en[k]; if(s==null) s=k; if(v) for(var x in v) s=s.split('{'+x+'}').join(v[x]); return s }
   function oTot(o){ var m=0,n=0,c=0; (o.items||[]).forEach(function(x){ var np=Number(x.np)||0,mr=Number(x.mrp)||0; if(mr<np) mr=np; m+=mr; n+=np; c++ }); var sv=Math.max(0,m-n); return {m:m,n:n,c:c,sv:sv,pc:m>0?Math.round(sv/m*100):0} }
-  var OGE={m:"Men's",f:"Women's",fm:'Style',kb:"Boy's",kg:"Girl's",kk:'Kids',fam:'Family'};
+  var OGE={m:"Men's",f:"Women's",fm:'Style',kb:"Boy's",kg:"Girl's",kn:'New Born',kk:'Kids',fam:'Family'};
   function okl(ta,en){ return S.lang==='ta'?ta:en }
-  function ogl(g,adm){ if(g==='fm') return adm?'இருவருக்கும்':(S.og==='f'?ot('f'):S.og==='m'?ot('m'):ot('m')+' / '+ot('f')); if(g==='kk') return adm?'குழந்தைகள் இருவருக்கும்':(S.og==='k'&&S.og2==='kg'?okl('பெண் குழந்தை','Girl'):S.og==='k'?okl('ஆண் குழந்தை','Boy'):okl('குழந்தைகள்','Kids')); return g==='f'?ot('f'):g==='kb'?okl('ஆண் குழந்தை','Boy'):g==='kg'?okl('பெண் குழந்தை','Girl'):g==='fam'?okl('ஃபேமிலி','Family'):ot('m') }
+  function ogl(g,adm){ if(g==='kn') return okl('நியூ பார்ன்','New Born'); if(g==='fm') return adm?'இருவருக்கும்':(S.og==='f'?ot('f'):S.og==='m'?ot('m'):ot('m')+' / '+ot('f')); if(g==='kk') return adm?'குழந்தைகள் இருவருக்கும்':(S.og==='k'&&S.og2==='kg'?okl('பெண் குழந்தை','Girl'):S.og==='k'?okl('ஆண் குழந்தை','Boy'):okl('குழந்தைகள்','Kids')); return g==='f'?ot('f'):g==='kb'?okl('ஆண் குழந்தை','Boy'):g==='kg'?okl('பெண் குழந்தை','Girl'):g==='fam'?okl('ஃபேமிலி','Family'):ot('m') }
   function oName(o){ return String(o.title||'').trim()||((OGE[o.gender]||"Men's")+' Look') }
   function oCard(o){
     var tt=oTot(o);
@@ -2141,7 +2141,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('span',{class:'omp'},tt.m>tt.n?h('s',null,inr(tt.m)):null,h('strong',null,inr(tt.n)),tt.sv>0?h('i',null,ot('save',{x:inr(tt.sv)})):null)),
       h('span',{class:'omc','aria-hidden':'true'},'›'));
   }
-  function oFeedCard(slot){ var a=oFeedList(),n=a.length; if(!n||slot>=n) return null; return oMini(a[(S.ooff+slot)%n]) }
+  var OCAT={Women:['f','fm'],Men:['m','fm'],Kids:['kb','kg','kn','kk']};
+  function oFeedCard(slot){ var g=OCAT[S.cat],a=g?S.outfits.filter(function(x){return g.indexOf(x.gender)>=0}):oFeedList(),n=a.length; if(!n) return null; return oMini(a[(S.ooff+slot)%n]) }
   function openOutfit(id){
     S.oFrom=(S.tab==='outfits')?'':S.tab; S.oY=window.scrollY||0; S.oHist=true; S.oid=id; S.tab='outfits';
     if(location.hash==='#outfit-'+id) route(); else { try{ location.hash='outfit-'+id }catch(e){ render(); window.scrollTo(0,0) } }
@@ -2195,9 +2196,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var chips=h('div',{class:'chips',style:'margin-bottom:10px;flex-wrap:wrap;overflow:visible'});
     [['',ot('all')],['m','👕 '+ot('m')],['f','👗 '+ot('f')],['k','🧒 '+okl('குழந்தைகள்','Kids')],['fam','👨‍👩‍👧 '+okl('ஃபேமிலி','Family')]].forEach(function(c){ chips.append(h('button',{class:'chip',type:'button','aria-pressed':S.og===c[0]?'true':'false',onclick:function(){ S.og=c[0]; S.og2=(c[0]==='k')?'kb':''; lsSet('nesam-og',c[0]); render() }},c[1])) });
     v.append(chips);
-    if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 '+okl('ஆண் குழந்தை','Boy')],['kg','👧 '+okl('பெண் குழந்தை','Girl')]].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
-    var a=S.outfits.filter(function(x){return !S.og||(S.og==='k'?(x.gender===S.og2||x.gender==='kk'):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm')))});
-    if(!a.length){ v.append(h('div',{class:'empty'},h('b',null,ot('none')))); return }
+    if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 '+okl('ஆண் குழந்தை','Boy')],['kn','👶 '+okl('நியூ பார்ன்','New Born')],['kg','👧 '+okl('பெண் குழந்தை','Girl')]].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
+    var a=S.outfits.filter(function(x){return !S.og||(S.og==='k'?(x.gender===S.og2||(x.gender==='kk'&&S.og2!=='kn')):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm')))});
+    if(!a.length){ v.append(h('div',{class:'empty'},h('b',null,ot('none')))); if(S.ohit) v.append(h('button',{class:'moreb',type:'button',onclick:function(){ S.olimit+=10; subscribeOutfits() }},ot('more'))); return }
     var _vm=S.olv||lsGet('nesam-olv','b'); if(['b','l','g2'].indexOf(_vm)<0) _vm='b'; S.olv=_vm;
     var _vs=h('div',{class:'ovs'}); [['b','▢'],['l','☰'],['g2','▦ 2']].forEach(function(m){ _vs.append(h('button',{type:'button','aria-label':m[0],'aria-pressed':_vm===m[0]?'true':'false',onclick:function(){ S.olv=m[0]; lsSet('nesam-olv',m[0]); render() }},m[1])) });
     v.append(h('div',{class:'ovb'},h('span',{class:'ovn'},''),_vs));
@@ -2944,7 +2945,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(x.s==='Other'&&!String(x.sn||'').trim()){ OF.err=A('பொருள் {n}: கடையின் பெயர் எழுது.').replace('{n}',k+1); renderSeller(); return }
       out.push({n:String(x.n).trim().slice(0,160),s:(x.s==='Other'?String(x.sn).trim():String(x.s||'')).slice(0,30),mrp:(mr>0?mr:0),np:np,l:lk,i:x.i||''});
     }
-    var data={title:String(OF.title||'').trim()||ofNextTitle(OF.gender),gender:(['m','f','fm','kb','kg','kk','fam'].indexOf(OF.gender)>=0?OF.gender:'m'),img:OF.img,items:out,createdAt:OF.createdAt||Date.now()};
+    var data={title:String(OF.title||'').trim()||ofNextTitle(OF.gender),gender:(['m','f','fm','kb','kg','kn','kk','fam'].indexOf(OF.gender)>=0?OF.gender:'m'),img:OF.img,items:out,createdAt:OF.createdAt||Date.now()};
     if(JSON.stringify(data).length>950000){ OF.err=A('போட்டோஸ் ரொம்ப பெரிசு. சில பொருள் போட்டோவை நீக்கு.'); renderSeller(); return }
     OF.busy=true; renderSeller();
     try{
@@ -2962,7 +2963,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       box.append(h('div',{class:'oflr'},h('img',{src:safeImg(o.img)||PLACEHOLDER,alt:''}),
         h('div',{class:'on'},h('b',null,oName(o)),h('small',null,ogl(o.gender,1)+' · '+tt.c+' '+A('பொருள்')+' · '+inr(tt.n))),
         h('button',{type:'button',onclick:function(){
-          OF={id:o.id,title:o.title||'',gender:(['m','f','fm','kb','kg','kk','fam'].indexOf(o.gender)>=0?o.gender:'m'),img:o.img||'',createdAt:o.createdAt||0,busy:false,err:'',ok:'',
+          OF={id:o.id,title:o.title||'',gender:(['m','f','fm','kb','kg','kn','kk','fam'].indexOf(o.gender)>=0?o.gender:'m'),img:o.img||'',createdAt:o.createdAt||0,busy:false,err:'',ok:'',
             items:(o.items||[]).map(function(x){ var _bs=['Amazon','Meesho','Flipkart','Myntra'],_s=x.s||'Amazon',_o=_bs.indexOf(_s)<0; return {n:x.n||'',s:_o?'Other':_s,sn:_o&&_s!=='Other'?_s:'',mrp:x.mrp?String(x.mrp):'',np:String(x.np==null?'':x.np),l:x.l||'',i:x.i||'',busy:false,msg:''} })};
           renderSeller(); window.scrollTo(0,0) }},'✏️'),
         armBtn('🗑️',A('உறுதியா?'),function(){ S.db.collection('outfits').doc(o.id).delete().then(function(){ if(S.oid===o.id) S.oid=''; if(OF&&OF.id===o.id) OF=ofBlank() }).catch(function(){ try{ toast(A('நீக்க முடியல')) }catch(e){} }) })));
@@ -2978,7 +2979,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     root.append(h('div',{class:'fld'},h('label',null,A('அவுட்ஃபிட் போட்டோ')),h('div',{class:'photos'},
       OF.img?h('div',{class:'ph'},h('img',{src:OF.img,alt:''}),h('button',{class:'x',type:'button','aria-label':A('நீக்கு'),onclick:function(){ OF.img=''; renderSeller() }},'×')):null,
       h('label',{class:'addph',for:'of-img'},OF.img?A('மாத்து'):A('+ போட்டோ'),hf))));
-    root.append(h('div',{class:'fld'},h('label',null,A('யாருக்கு')),h('div',{class:'ofwho'},[['m','👕 '+A('ஆண்')],['f','👗 '+A('பெண்')],['fm','👫 இருவருக்கும்'],['kb','👦 ஆண் குழந்தை'],['kg','👧 பெண் குழந்தை'],['kk','🧒 குழந்தைகள் இருவருக்கும்'],['fam','👨‍👩‍👧 ஃபேமிலி']].map(function(o){ return h('button',{type:'button',style:(o[0]==='fm'||o[0]==='kk')?'grid-column:1/-1':null,'aria-pressed':OF.gender===o[0]?'true':'false',onclick:function(){ OF.gender=o[0]; renderSeller() }},o[1]) }))));
+    root.append(h('div',{class:'fld'},h('label',null,A('யாருக்கு')),h('div',{class:'ofwho'},[['m','👕 '+A('ஆண்')],['f','👗 '+A('பெண்')],['fm','👫 இருவருக்கும்'],['kb','👦 ஆண் குழந்தை'],['kg','👧 பெண் குழந்தை'],['kn','👶 நியூ பார்ன்'],['kk','🧒 குழந்தைகள் இருவருக்கும்'],['fam','👨‍👩‍👧 ஃபேமிலி']].map(function(o){ return h('button',{type:'button',style:(o[0]==='fm'||o[0]==='kk'||o[0]==='kn')?'grid-column:1/-1':null,'aria-pressed':OF.gender===o[0]?'true':'false',onclick:function(){ OF.gender=o[0]; renderSeller() }},o[1]) }))));
     var tt=h('input',{type:'text',value:OF.title,placeholder:ofNextTitle(OF.gender)}); tt.addEventListener('input',function(){ OF.title=tt.value });
     root.append(h('div',{class:'fld'},h('label',null,A('பேரு (காலியா விட்டா தானா வரும்)')),tt));
     root.append(h('div',{class:'lbl',style:'margin:6px 0'},A('பொருட்கள் (வரம்பு இல்ல)')));
@@ -3942,7 +3943,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if('IntersectionObserver' in window){
         var amb=h('div',{class:'moreb auto','aria-hidden':'true',style:'grid-column:1/-1'},'⏳');
         box.append(amb);
-        var amio=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ amio.disconnect(); S.limit+=PAGE; subscribeDeals() } },{rootMargin:'600px'}); amio.observe(amb);
+        var amio=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ amio.disconnect(); S.limit+=Math.max(PAGE,S.limit); subscribeDeals() } },{rootMargin:'600px'}); amio.observe(amb);
       } else box.append(h('button',{class:'moreb',type:'button',onclick:function(){S.limit+=PAGE;subscribeDeals()}},A('பழைய டீல்ஸும் காட்டு')));
     }
     return h('div',null,pinStrip(),totCircle(),sortBar,viewBar,box);
@@ -5382,8 +5383,10 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function loadTodayCount(){
     if(!S.live||!S.db) return;
     var m=new Date(); m.setHours(0,0,0,0);
+    var cntT=function(x){ return !(x.sample||!x.title||isEnded(x)||isExpired(x)||isHiddenCat(normCat(x.category))||(x.auto&&!S.admin&&!(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0))) };
+    if(S.deals.length&&(!S.hitLimit||S.deals.some(function(d){return !d.pinned&&d.createdAt<m.getTime()}))){ var k=S.deals.filter(function(d){return d.createdAt>=m.getTime()&&cntT(d)}).length; if(S.todayN!==k){ S.todayN=k; setTimeout(function(){ if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} },0) } return }
     var tc=lsGet('tp-today',null);
-    if(tc&&tc.day===m.getTime()&&Date.now()-tc.at<590000){ if(S.todayN!==tc.n){ S.todayN=tc.n; setTimeout(function(){ if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} },0) } return }
+    if(tc&&tc.day===m.getTime()&&Date.now()-tc.at<1800000){ if(S.todayN!==tc.n){ S.todayN=tc.n; setTimeout(function(){ if(S.tab==='home'&&S.view!=='seller') try{render()}catch(e){} },0) } return }
     try{
       S.db.collection('deals').where('createdAt','>=',m.getTime()).limit(500).get().then(function(sn){
         var n=0; sn.docs.forEach(function(dd){ var x=dd.data()||{}; if(x.sample||!x.title||isEnded(x)||isExpired(x)||isHiddenCat(normCat(x.category))) return; if(x.auto&&!S.admin&&!(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)) return; n++ });
@@ -5392,7 +5395,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       }).catch(function(){});
     }catch(e){}
   }
-  setInterval(function(){ try{loadTodayCount()}catch(e){} },600000);
+  setInterval(function(){ if(document.visibilityState==='hidden') return; try{loadTodayCount()}catch(e){} },600000);
   /* pinned deals older than the loaded page: fetched once so they always sit on top */
   S.pinX=null;
   function pinXMerge(){
@@ -5459,7 +5462,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     },function(){ S.setReady=true });
     subscribeDeals();
     S.dcLive=false;
-    function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else db.collection('dcount').get().then(cb).catch(function(){}) }catch(e){} }
+    function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else { if(lsGet('nesam-admdev','0')==='1') return; var cc=lsGet('tp-dc',null); if(cc&&cc.m&&Date.now()-cc.at<1800000){ S.dc=cc.m; setTimeout(dcPaint,0) } else db.collection('dcount').get().then(function(sn){ cb(sn); lsSet('tp-dc',{at:Date.now(),m:S.dc}) }).catch(function(){}) } }catch(e){} }
     S.dcSub=dcSub; dcSub(false);
     try{ db.collection('reacts').onSnapshot(function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.reacts=m; rxPaint() },function(){}) }catch(e){}
     try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'}); S.stores=all.filter(function(o){return o.kind==='store'}).sort(stSort); try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
