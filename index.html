@@ -855,6 +855,7 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
 .segbar button[aria-pressed="true"]{background:var(--brand);color:#fff}
 #browse.stmode>:not(#segbar):not(#storeview):not(footer){display:none!important}
 #storeview{display:grid;gap:10px;max-width:680px;margin:0 auto 12px}
+body.stpage #disc2{display:none}
 .stcard{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
 .stcard>i{flex:0 0 46px;height:46px;border-radius:14px;color:#fff;font-style:normal;font-weight:800;font-size:22px;display:grid;place-items:center}
 .stin{flex:1;min-width:0}.stin p{margin:2px 0;overflow-wrap:anywhere}.stin small{color:var(--muted)}
@@ -5121,7 +5122,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(!bar){ bar=h('div',{id:'segbar',class:'segbar'}); box=h('div',{id:'storeview'}); br.insertBefore(bar,br.firstChild); br.insertBefore(box,bar.nextSibling) }
     var has=stLive().length>0; if(!has&&S.seg==='stores') S.seg='deals';
     var show=isHome&&has,on=show&&S.seg==='stores';
-    bar.hidden=!show; box.hidden=!on; br.classList.toggle('stmode',on);
+    bar.hidden=!show; box.hidden=!on; br.classList.toggle('stmode',on); document.body.classList.toggle('stpage',on);
     if(!show) return;
     bar.replaceChildren.apply(bar,[['deals','🛍️ '+(ta?'டீல்ஸ்':'Deals')],['stores','🏬 '+(ta?'கடைகள்':'Stores')]].map(function(o){
       return h('button',{type:'button','aria-pressed':(on?'stores':'deals')===o[0]?'true':'false',onclick:function(){ S.seg=o[0]; render(); window.scrollTo(0,0) }},o[1]) }));
