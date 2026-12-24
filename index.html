@@ -2009,10 +2009,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(gridMode){
       var g=$('catgrid'); g.replaceChildren();
       g.append(h('h2',{class:'ptitle',style:'grid-column:1/-1'},t('catsTitle')));
+      if(S.hitLimit) catLoad();
       TAX.slice().sort(function(x,y){ var nx=live.some(function(d){return normCat(d.category)===x.id})?0:1,ny=live.some(function(d){return normCat(d.category)===y.id})?0:1; return nx-ny }).forEach(function(m){
-        var n=live.filter(function(d){return normCat(d.category)===m.id}).length;
-        var tile=h('button',{class:'cattile'+(n||S.hitLimit?'':' zero'),type:'button',style:'--cc:'+catColor(m.id),onclick:function(){S.main=m.id;S.sub='';S.q='';S.zone='';$('q').value='';render();window.scrollTo(0,0)}},
-          h('span',{class:'ce'},m.e),h('b',null,catLabel(m.id)),h('span',null,S.hitLimit?'':t('dealsN',{n:n})));
+        var n=live.filter(function(d){return normCat(d.category)===m.id}).length,known=!S.hitLimit;
+        if(!known&&CATC.c&&CATC.c[m.id]!=null){ n=CATC.c[m.id]; known=true }
+        var tile=h('button',{class:'cattile'+(n||!known?'':' zero'),type:'button',style:'--cc:'+catColor(m.id),onclick:function(){S.main=m.id;S.sub='';S.q='';S.zone='';$('q').value='';render();window.scrollTo(0,0)}},
+          h('span',{class:'ce'},m.e),h('b',null,catLabel(m.id)),h('span',null,known?t('dealsN',{n:n}):''));
         g.append(tile);
       });
       renderFooter([]); return;
@@ -3902,6 +3904,29 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     for(var i=0;i<ps.length;i++){ var hx=await dupHash(ps[i]); if(!hx) continue; key='p:'+hx; if(F_DUPOK[key]) continue; var ok=false; Object.keys(F_DUPOK).forEach(function(k){ if(F_DUPOK[k]===1&&k.indexOf('p:')===0&&dupDist(k.slice(2),hx)<=8) ok=true }); if(ok) continue; r=await dupFind('photo',hx); if(r) return {kind:'photo',r:r,key:key} }
     return null;
   }
+  /* ---- live deal count per category (count queries, kept for 1 hour on this device) ---- */
+  var CATC={c:null,at:0,busy:false};
+  function catLoad(){
+    if(CATC.busy||!(S.live&&S.db)) return;
+    if(!CATC.c){ try{ var k=JSON.parse(localStorage.getItem('nesam-catc')||'null'); if(k&&k.c){ CATC.c=k.c; CATC.at=k.at } }catch(e){} }
+    if(CATC.c&&Date.now()-CATC.at<36e5) return;
+    CATC.busy=true; CATC.at=Date.now();
+    try{
+      var col=S.db.collection('deals'),c={};
+      var jobs=TAX.map(function(m){ var q=col.where('category','==',m.id); return Promise.all([q.count(),q.where('ended','==',true).count()]).then(function(r){ c[m.id]=r[0]-r[1] }) });
+      Promise.all(jobs).then(function(){ return col.where('expiresAt','>',0).where('expiresAt','<',Date.now()).limit(200).get() }).then(function(sn){
+        sn.docs.forEach(function(x){ var d=x.data()||{}; if(!d.ended&&c[d.category]>0) c[d.category]-- });
+        CATC.c=c; CATC.busy=false; try{ localStorage.setItem('nesam-catc',JSON.stringify({at:CATC.at,c:c})) }catch(e){}
+        render();
+      }).catch(function(){ CATC.busy=false });
+    }catch(e){ CATC.busy=false }
+  }
+  function catRow(){
+    catLoad();
+    var box=h('div',{style:'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0'});
+    if(CATC.c) TAX.forEach(function(m){ box.append(h('span',{style:'border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;background:var(--card)'},m.e+' '+catLabel(m.id)+': '+(CATC.c[m.id]||0))) });
+    return box;
+  }
   /* ---- admin: total deals circle ---- */
   var TOT={n:null,e:null,busy:false,at:0};
   function totLive(d){ return d&&!d.sample&&!isEnded(d) }
@@ -3928,10 +3953,10 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function totPaint(){ var v=totVals(),e; [['totn',v.t],['totp',v.p],['totnm',v.n]].forEach(function(x){ e=document.getElementById(x[0]); if(e) e.textContent=String(x[1]) }) }
   function totCircle(){
     totLoad(); var v=totVals();
-    return h('div',{class:'totr'},
+    return h('div',null,h('div',{class:'totr'},
       h('div',{class:'totc',title:A('லைவ் டீல்ஸ் (பின் உட்பட)')},h('b',{id:'totn'},String(v.t)),h('span',null,A('மொத்தம்'))),
       h('div',{class:'totc p',title:A('பின் பண்ணவை')},h('b',{id:'totp'},String(v.p)),h('span',null,'📌 '+A('பின்'))),
-      h('div',{class:'totc n',title:A('நார்மல் டீல்ஸ்')},h('b',{id:'totnm'},String(v.n)),h('span',null,A('நார்மல்'))));
+      h('div',{class:'totc n',title:A('நார்மல் டீல்ஸ்')},h('b',{id:'totnm'},String(v.n)),h('span',null,A('நார்மல்')))),catRow());
   }
   /* ---- admin: pinned strip (all pinned deals, shown at top) ---- */
   var PINX={list:[],loaded:false,busy:false};
@@ -4966,7 +4991,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   /* ===== guess the price (daily, 3 rounds, no prizes) ===== */
   function hashStr(x){var n=0;for(var i=0;i<x.length;i++){n=(n*31+x.charCodeAt(i))|0}return Math.abs(n)}
   function yesterdayKey(){ var d=new Date(); d.setDate(d.getDate()-1); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2) }
-  function gameEligible(){ return S.deals.filter(function(d){ return d.title&&!d.sample&&!d.noGame&&!isExpired(d)&&!isEnded(d)&&!isHiddenCat(normCat(d.category))&&hasPrice(d)&&d.newPrice>0&&dealImgs(d).length&&safeUrl(d.link) }) }
+  function isWideOffer(d){ return /(up ?to\s*₹?\d+\s*%)|(\d+\s*% (or more )?off)|\boffers?\b|\bsale\b|starting (at|from)|\bunder ₹/i.test(String(d.title||'')) }
+  function gameEligible(){ return S.deals.filter(function(d){ return d.title&&!d.sample&&!d.noGame&&!isExpired(d)&&!isEnded(d)&&!isHiddenCat(normCat(d.category))&&hasPrice(d)&&d.newPrice>0&&dealImgs(d).length&&safeUrl(d.link)&&!isWideOffer(d) }) }
   function gGet(){ return lsGet('nesam-game',null)||{} }
   function gPending(){
     var g=gGet(),today=dayKey();
@@ -5230,6 +5256,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
   function stSort(a,b){ return ((b.pin?1:0)-(a.pin?1:0))||((b.createdAt||0)-(a.createdAt||0)) }
   function stLive(){ var n=Date.now(); return (S.stores||[]).filter(function(x){return x.on!==false&&(!x.end||x.end>=n)&&safeUrl(x.link)}).sort(stSort) }
+  var ST_FAM=['amazon','flipkart','myntra','ajio','meesho','shopsy','jiomart','nykaa','tata cliq','croma','reliance digital','boat','firstcry','lenskart','pharmeasy','tata 1mg','netmeds','bigbasket','mamaearth','bata','puma','adidas','nike','decathlon','pepperfry','makemytrip','goibibo','cleartrip','redbus','bookmyshow','samsung','dell','realme','havells','swiss beauty','mcaffeine'];
+  function stFam(x){ var n=String(x.name||'').toLowerCase(); for(var i=0;i<ST_FAM.length;i++){ if(n===ST_FAM[i]||n.indexOf(ST_FAM[i]+' ')===0) return i } return ST_FAM.length }
   function stColor(n){ return STC[n]||(n==='boAt'?'#C8102E':'#5B6385') }
   var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com','traveloka':'traveloka.com'};
   /* logo: the one the admin uploaded, else the store's own site icon, else the first letter */
@@ -5273,7 +5301,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('a',{href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(){ dcInc('s_'+x.id,'c') }},okl('கடைக்கு போ →','Visit →')));
     }
     function fill(){
-      var q=String(S.stQ||'').trim().toLowerCase(),r=all;
+      var q=String(S.stQ||'').trim().toLowerCase(),r=all.slice().sort(function(a,b){ return ((b.pin?1:0)-(a.pin?1:0))||(stFam(a)-stFam(b))||stSort(a,b) });
       if(az){
         r=all.filter(function(x){ return q?String(x.name).toLowerCase().indexOf(q)>=0:(!S.stL||key(x)===S.stL) }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)) });
         grid.replaceChildren.apply(grid,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['0-9']).map(function(l){
