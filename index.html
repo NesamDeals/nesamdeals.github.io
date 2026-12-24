@@ -893,7 +893,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
 .slide img:not(.fitbg){transition:filter .6s ease,transform .6s ease}
 .slide img.bu{filter:blur(14px);transform:scale(1.08)}
 </style>
-</head>
+<style>.stsub{margin:0 0 10px}.stq{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;border:1px solid var(--brand);background:transparent;color:inherit;font:inherit;margin:0 0 10px}.stgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 12px}.stgrid button{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;border:1px solid var(--brand);background:transparent;color:var(--brand);font:inherit;cursor:pointer}.stgrid button small{font-size:11px}.stgrid button.none{opacity:.35}.stgrid button[aria-pressed=true]{background:var(--brand);color:#fff;opacity:1}.stlist{display:grid;gap:10px}.stnone{text-align:center}</style></head>
 <body>
 <script>
 (function(){
@@ -5158,14 +5158,32 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(S.view==='seller'){ if(S.nf==='store') stList(); return }
     var box=$('storeview'); if(!box||box.hidden) return;
     var ta=S.lang==='ta';
-    box.replaceChildren.apply(box,stLive().map(function(x){
+    var all=stLive(),az=S.stAz===true;
+    var key=function(x){ var c=String(x.name||'').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c)?c:'0-9' };
+    var sub=h('div',{class:'segbar stsub'},[[false,ta?'எல்லா கடைகள்':'All stores'],[true,'A – Z']].map(function(o){ return h('button',{type:'button','aria-pressed':az===o[0]?'true':'false',onclick:function(){ S.stAz=o[0]; S.stL=''; S.stQ=''; stPaint() }},o[1]) }));
+    var list=h('div',{class:'stlist'}),grid=h('div',{class:'stgrid'}),inp=null;
+    function card(x){
       if(!ST_SEEN[x.id]){ ST_SEEN[x.id]=1; dcInc('s_'+x.id,'v') }
       var days=x.end?Math.max(1,Math.ceil((x.end-Date.now())/864e5)):0;
       return h('div',{class:'stcard'},
         stLogo(x),
         h('div',{class:'stin'},h('b',null,(x.pin?'📌 ':'')+x.name),h('p',null,(!ta&&/[\u0B80-\u0BFF]/.test(x.offer))?'See today\'s offers on '+x.name:x.offer),days?h('small',null,'⏳ '+(ta?'இன்னும் '+days+' நாள்':days+' days left')):null),
         h('a',{href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(){ dcInc('s_'+x.id,'c') }},ta?'கடைக்கு போ →':'Visit →'));
-    }));
+    }
+    function fill(){
+      var q=String(S.stQ||'').trim().toLowerCase(),r=all;
+      if(az){
+        r=all.filter(function(x){ return q?String(x.name).toLowerCase().indexOf(q)>=0:(!S.stL||key(x)===S.stL) }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)) });
+        grid.replaceChildren.apply(grid,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['0-9']).map(function(l){
+          var n=all.filter(function(x){return key(x)===l}).length;
+          return h('button',{type:'button',class:n?'':'none','aria-pressed':S.stL===l?'true':'false',onclick:function(){ S.stL=S.stL===l?'':l; S.stQ=''; inp.value=''; fill() }},h('b',null,l),h('small',null,String(n))) }));
+      }
+      if(!r.length) list.replaceChildren(h('p',{class:'stnone'},ta?'கடை எதுவும் இல்லை':'No stores here'));
+      else list.replaceChildren.apply(list,r.map(card));
+    }
+    if(az){ inp=h('input',{type:'search',class:'stq',placeholder:ta?'கடை பெயர் தேடு':'Search for stores','aria-label':'Search for stores',oninput:function(){ S.stQ=inp.value; S.stL=''; fill() }}); inp.value=S.stQ||''; box.replaceChildren(sub,inp,grid,list) }
+    else box.replaceChildren(sub,list);
+    fill();
   }
   function stBlank(){ return {logo:'',id:null,name:'Flipkart',other:'',offer:'',link:'',end:'',comm:'',pin:false,on:true,createdAt:null,err:'',ok:'',busy:false} }
   function stFail(){ toast(A('மாத்த முடியல. மறுபடி முயற்சி பண்ணுங்க.')) }
