@@ -893,7 +893,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
 .slide img:not(.fitbg){transition:filter .6s ease,transform .6s ease}
 .slide img.bu{filter:blur(14px);transform:scale(1.08)}
 </style>
-<style>.stsub{margin:0 0 10px}.stq{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;border:1px solid var(--brand);background:transparent;color:inherit;font:inherit;margin:0 0 10px}.stgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 12px}.stgrid button{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;border:1px solid var(--brand);background:transparent;color:var(--brand);font:inherit;cursor:pointer}.stgrid button small{font-size:11px}.stgrid button.none{opacity:.35}.stgrid button[aria-pressed=true]{background:var(--brand);color:#fff;opacity:1}.stlist{display:grid;gap:10px}.stnone{text-align:center}</style><style>.stcard{cursor:pointer}.stsee{display:block;margin-top:4px;font-size:13px;font-weight:700;color:var(--brand)}.stback{border:1px solid var(--line);background:none;color:inherit;font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;margin:0 0 10px;cursor:pointer}.sthead .stcard{cursor:default}.stgo{display:block;text-align:center;background:var(--brand);color:#fff;font-weight:800;border-radius:999px;padding:13px;margin:10px 0 14px;text-decoration:none}.stfeed{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}</style></head>
+<style>.stsub{margin:0 0 10px}.stq{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;border:1px solid var(--brand);background:transparent;color:inherit;font:inherit;margin:0 0 10px}.stgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 12px}.stgrid button{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;border:1px solid var(--brand);background:transparent;color:var(--brand);font:inherit;cursor:pointer}.stgrid button small{font-size:11px}.stgrid button.none{opacity:.35}.stgrid button[aria-pressed=true]{background:var(--brand);color:#fff;opacity:1}.stlist{display:grid;gap:10px}.stnone{text-align:center}</style><style>.stcard{cursor:pointer}.stsee{display:block;margin-top:4px;font-size:13px;font-weight:700;color:var(--brand)}.stback{border:1px solid var(--line);background:none;color:inherit;font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;margin:0 0 10px;cursor:pointer}.sthead .stcard{cursor:default}.stgo{display:block;text-align:center;background:var(--brand);color:#fff;font-weight:800;border-radius:999px;padding:13px;margin:10px 0 14px;text-decoration:none}.stfeed{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}</style><style>.stview{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}.stview button{border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}.stview button[aria-pressed=true]{background:var(--brand);color:#fff}.stlist.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stlist.grid .stcard{flex-direction:column;justify-content:flex-start;text-align:center;margin:0;padding:16px 10px 12px}.stlist.grid .stcard>i{width:72px;height:72px;font-size:30px;flex:none}.stlist.grid .stcard>i img{width:56px;height:56px}.stlist.grid .stin{flex:1;width:100%}.stlist.grid .stin p,.stlist.grid .stsee{display:none}.stlist.grid .stcard>a{width:100%;box-sizing:border-box;text-align:center}</style></head>
 <body>
 <script>
 (function(){
@@ -5164,6 +5164,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var key=function(x){ var c=String(x.name||'').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c)?c:'0-9' };
     var sub=h('div',{class:'segbar stsub'},[[false,ta?'எல்லா கடைகள்':'All stores'],[true,'A – Z']].map(function(o){ return h('button',{type:'button','aria-pressed':az===o[0]?'true':'false',onclick:function(){ S.stAz=o[0]; S.stL=''; S.stQ=''; stPaint() }},o[1]) }));
     var list=h('div',{class:'stlist'}),grid=h('div',{class:'stgrid'}),inp=null;
+    if(S.stGr===undefined) S.stGr=lsGet('nesam-stv','list')==='grid';
+    var vw=h('div',{class:'stview'},[[false,'☰ List'],[true,'▦ Grid']].map(function(o){ return h('button',{type:'button','aria-pressed':S.stGr===o[0]?'true':'false',onclick:function(){ S.stGr=o[0]; lsSet('nesam-stv',o[0]?'grid':'list'); stPaint() }},o[1]) }));
+    if(S.stGr) list.classList.add('grid');
     function card(x){
       if(!ST_SEEN[x.id]){ ST_SEEN[x.id]=1; dcInc('s_'+x.id,'v') }
       var days=x.end?Math.max(1,Math.ceil((x.end-Date.now())/864e5)):0;
@@ -5183,8 +5186,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(!r.length) list.replaceChildren(h('p',{class:'stnone'},ta?'கடை எதுவும் இல்லை':'No stores here'));
       else list.replaceChildren.apply(list,r.map(card));
     }
-    if(az){ inp=h('input',{type:'search',class:'stq',placeholder:ta?'கடை பெயர் தேடு':'Search for stores','aria-label':'Search for stores',oninput:function(){ S.stQ=inp.value; S.stL=''; fill() }}); inp.value=S.stQ||''; box.replaceChildren(sub,inp,grid,list) }
-    else box.replaceChildren(sub,list);
+    if(az){ inp=h('input',{type:'search',class:'stq',placeholder:ta?'கடை பெயர் தேடு':'Search for stores','aria-label':'Search for stores',oninput:function(){ S.stQ=inp.value; S.stL=''; fill() }}); inp.value=S.stQ||''; box.replaceChildren(sub,vw,inp,grid,list) }
+    else box.replaceChildren(sub,vw,list);
     fill();
   }
   /* a store's own page: its button on top, our deals from that store below */
