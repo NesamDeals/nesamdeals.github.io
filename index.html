@@ -1555,7 +1555,20 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   /* ============ customer card ============ */
   function shareLink(d){
     var base=safeUrl(S.settings.shareUrl)||(S.hosted?safeUrl(location.href):''); if(!base) return '';
-    return base.replace(/#.*$/,'')+'#deal-'+d.id;
+    return base.replace(/[?#].*$/,'')+'#deal-'+d.id;
+  }
+  /* share a deal: attach its photo so WhatsApp shows the picture; the text carries the deal link */
+  function shareDealPic(d,txt){
+    function plain(){ var u='https://wa.me/?text='+encodeURIComponent(txt),w=window.open(u,'_blank'); if(w) w.opener=null; else location.href=u }
+    var src=dealImgs(d)[0];
+    if(!navigator.share||!navigator.canShare||!src){ plain(); return }
+    var pic=(d.th&&d.id!=='__prev')?fullPhotos(d.id).then(function(a){ return (a&&a[0])||src }).catch(function(){ return src }):Promise.resolve(src);
+    pic.then(function(u){ return fetch(u,{cache:'reload'}) }).then(function(r){ if(!r.ok) throw 0; return r.blob() }).then(function(b){
+      var ty=/^image\//.test(b.type)?b.type:'image/jpeg';
+      var f=new File([b],'truepick-deal.'+(ty.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:ty});
+      if(!navigator.canShare({files:[f]})) throw 0;
+      return navigator.share({files:[f],text:txt});
+    }).catch(function(e){ if(e&&e.name==='AbortError') return; plain() });
   }
   function goCat(c,sub){
     S.tab='cats';S.main=normCat(c);S.sub=(sub&&sub!=='Other')?sub:'';S.q='';S.zone='';$('q').value='';
@@ -1884,7 +1897,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         (S.live&&!d.sample&&d.allowCmt&&featOn('cmt'))?h('button',{class:'cmtb',type:'button','data-cid':d.id,onclick:function(){openComments(d)}},'💬 '+t('cmtT')+' (',h('b',null,String(cmtN(d.id))),')'):null,
         h('div',{class:'actions'},
           ended?h('a',{class:'buy','aria-disabled':'true',href:'#',tabindex:'-1'},t('ended')):buy,
-          h('a',{class:'ico wa',href:'https://wa.me/?text='+encodeURIComponent(shareText),target:'_blank',rel:'noopener noreferrer','aria-label':t('share'),onclick:function(){trkAdd(['shares']);trkAdd(['s',tk(d.id)])}},svgIcon(P.wa)),
+          h('a',{class:'ico wa',href:'https://wa.me/?text='+encodeURIComponent(shareText),target:'_blank',rel:'noopener noreferrer','aria-label':t('share'),onclick:function(e){trkAdd(['shares']);trkAdd(['s',tk(d.id)]);if(navigator.canShare){e.preventDefault();shareDealPic(d,shareText)}}},svgIcon(P.wa)),
           (function(){
             var b=h('button',{class:'ico',type:'button','aria-pressed':saved?'true':'false','aria-label':saved?t('unsave'):t('save'),onclick:function(){toggleSave(d.id)}});
             var ic=svgIcon(P.heart); if(saved) ic.setAttribute('fill','currentColor'); b.append(ic); return b;
@@ -1951,19 +1964,21 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var focusEl=$('focus'),browse=$('browse'),nav=$('nav');
     if(S.focus){
       browse.hidden=true; nav.hidden=true; focusEl.hidden=false; focusEl.replaceChildren();
-      var fd=S.deals.filter(function(x){return x.id===S.focus})[0];
+      var fd=S.deals.filter(function(x){return x.id===S.focus})[0]||(S.oneX&&S.oneX[S.focus]);
+      /* a shared link to an older deal that is not in the loaded page: fetch just that one */
+      var wait=false;
+      if(!fd&&!S.loading&&S.live&&S.db){ S.oneQ=S.oneQ||{}; var fid=S.focus;
+        if(!S.oneQ[fid]){ S.oneQ[fid]=1; S.db.collection('deals').doc(fid).get().then(function(sn){ if(sn.exists){ var x=sn.data()||{}; x.id=fid; S.oneX=S.oneX||{}; S.oneX[fid]=x } S.oneQ[fid]=2; if(S.focus===fid) render() }).catch(function(){ S.oneQ[fid]=2; if(S.focus===fid) render() }) }
+        wait=S.oneQ[fid]===1; }
       if(fd&&isExpired(fd)) fd=null;
       focusEl.append(h('button',{class:'back',type:'button',onclick:function(){S.focus='';location.hash='home';route()}},'← '+t('backAll')));
-      if(S.loading) focusEl.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS')));
+      if(S.loading||wait) focusEl.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS')));
       else if(!fd) focusEl.append(h('div',{class:'empty'},h('b',null,t('notFound'))));
       else {
         focusEl.append(h('div',{class:'feed'},card(fd)));
         try{ var _fl=safeUrl(fd.link); if(_fl&&!isEnded(fd)&&!fd.sample) focusEl.append(h('div',{class:'stickbuy'},h('div',{class:'sbp'},hasPrice(fd)?(fd.newPrice===0?t('free'):inr(fd.newPrice)):''),h('a',{class:'buy',href:_fl,target:'_blank',rel:'noopener noreferrer sponsored nofollow',onclick:function(){trkClick(fd)}},t('buy')))) }catch(e){}
         try{ if(!fd.sample) svAdd(fd) }catch(e){}
         try{ var al=alikeEl(fd); if(al) focusEl.append(al) }catch(e){}
-        var lk=safeUrl(fd.link);
-        /* Outside claude.ai (hosted site or installed app) a shared deal link goes straight to the shop. */
-        if(!window.claude&&lk&&!isEnded(fd)&&!fd.sample&&!S.redirected&&fd.id===INIT_DEAL){S.redirected=true;setTimeout(function(){try{location.replace(lk)}catch(e){}},900)}
       }
       renderFooter(fd?[fd]:[]); return;
     }
@@ -3606,7 +3621,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
   async function shareGo(d,plat){
     var txt=shareText(d,plat),ok;
-    if(plat==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener'); return }
+    if(plat==='wa'){ var sl=shareLink(d),lk=safeUrl(String(d.link||'').trim()); if(sl) txt=(lk&&txt.indexOf(lk)>=0)?txt.split(lk).join(sl):txt+'\n👉 '+sl; shareDealPic(d,txt); return }
     ok=await copyText(txt);
     if(!ok){ toast(A('காப்பி ஆகல 😕 மறுபடி முயற்சி பண்ணுங்க')); return }
     if(plat==='tg'){ toast(A('எழுத்து தயார் ✔ Telegram திறக்குது')); window.open('https://t.me/share/url?url='+encodeURIComponent('https://'+SHARE_DL)+'&text='+encodeURIComponent(txt.replace(' 👉 '+SHARE_DL,'')),'_blank','noopener'); return }
