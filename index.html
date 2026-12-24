@@ -5624,7 +5624,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   $('gameBtn').addEventListener('click',openGame);
   var _tw=0; (function tw(){ if(lsGet('nesam-welcomed',0)||/seller/.test(location.hash||'')) return; if(S.live&&!S.setReady&&_tw++<10){ setTimeout(tw,500); return } if(featOn('tour')) showWelcome() })();
   var hasLang=lsGet('nesam-lang',null);
-  if(!/seller/.test(location.hash||'')){ var dc0=lsGet('tp-dc',null); if(dc0&&dc0.length){ S.deals=dc0; S.loading=false; setTimeout(function(){ try{ render() }catch(e){} },0) } }
+  if(!/seller/.test(location.hash||'')){ var dc0=lsGet('tp-dc',null); if(dc0&&dc0.length){ S.deals=dc0; S.loading=false; S.hitLimit=true; setTimeout(function(){ try{ render() }catch(e){} },0) } }
   var savedLang=hasLang||'ta'; S.lang=T[savedLang]?savedLang:'ta';
   S.stripN=(parseInt(lsGet('tp-sn',0),10)||0)+1; lsSet('tp-sn',S.stripN);
   S.saved=new Set(lsGet('nesam-saved',[]));{S.gc=(function(v){v=parseInt(v,10);return (v===3||v===4)?v:2})(lsGet('nesam-gc',2));var _ct=lsGet('nesam-ct','');S.ct=(MODELS.some(function(m){return m.id===_ct}))?_ct:'';var _vm=lsGet('nesam-vm','grid');S.vm=(_vm==='big'||_vm==='list')?_vm:'grid';}
