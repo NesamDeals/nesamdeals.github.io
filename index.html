@@ -232,6 +232,14 @@ a{color:inherit}
 .spill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 7px;border-radius:99px;background:#FFFFFF;border:1px solid rgba(15,30,60,.22);color:#14213D;font-size:11.5px;font-weight:800;line-height:18px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .spill i{width:8px;height:8px;border-radius:50%;background:var(--sc);flex:none}
 .feed .meta .spill{display:inline-flex!important}
+.spill i.lg{width:15px;height:15px;background:#fff;overflow:hidden}.spill i.lg img{width:100%;height:100%;display:block}
+.sfrow i.haslogo{overflow:hidden}.sfrow i img{width:78%;height:78%;object-fit:contain}
+.tg-hole{position:fixed;z-index:10001;border-radius:14px;box-shadow:0 0 0 3px #FFC83D,0 0 0 9999px rgba(10,14,30,.74);pointer-events:none}
+.tg-block{position:fixed;inset:0;z-index:10000}
+.tg-tip{position:fixed;z-index:10002;left:12px;right:12px;max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tg-tip p{margin:4px 0 12px;font-size:15px;line-height:1.5}.tg-tip div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tg-tip button{min-height:42px;border-radius:12px;padding:0 20px;font-size:15px;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.tg-tip button.n{background:#FFC83D;border-color:#FFC83D;color:#14213D}
 .feed.vm-grid.g3 .meta{display:flex!important}.feed.vm-grid.g3 .meta>*:not(.spill){display:none!important}
 .title{margin:0;font-size:17px;font-weight:700;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere}
 .price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -1261,7 +1269,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var STRX=[[/amzn\.|amazon\./i,'Amazon'],[/fkrt\.|flipkart\./i,'Flipkart'],[/meesho\./i,'Meesho'],[/myntr\.it|myntra\./i,'Myntra'],[/ajiio\.|ajio\./i,'Ajio'],[/nykaa/i,'Nykaa'],[/shopsy\./i,'Shopsy'],[/tatacliq\.|tataneu/i,'Tata CLiQ'],[/croma\./i,'Croma'],[/jiomart\./i,'JioMart']];
   function storeFromLink(u){ var hst=''; try{ hst=new URL(String(u||'').trim()).hostname }catch(e){ return '' } for(var i=0;i<STRX.length;i++) if(STRX[i][0].test(hst)) return STRX[i][1]; return '' }
   function storeName(d){ var s=String(d.source||''); if(s==='Other') return String(d.storeName||'').trim(); if(/^(wishlink|digital product)$/i.test(s)) return ''; return s }
-  function storePill(d){ var n=storeName(d); if(!n) return null; return h('span',{class:'spill',style:'--sc:'+(STC[n]||'#8A94A6')},h('i',null),n) }
+  function storePill(d){ var n=storeName(d); if(!n) return null; var el=h('span',{class:'spill',style:'--sc:'+(STC[n]||'#8A94A6')},h('i',null),n); try{ var d=ST_DOM&&ST_DOM[n.toLowerCase()]; if(d){ var ic=el.firstChild,im=h('img',{alt:'',referrerpolicy:'no-referrer'}); im.addEventListener('load',function(){ ic.className='lg'; ic.replaceChildren(im) }); im.src='https://www.google.com/s2/favicons?domain='+d+'&sz=64' } }catch(e){} return el }
   var PAGE=20, FIRST=10, IMG_BUDGET=160000, MAX_PHOTOS=20;
   function imgBudget(n){ return IMG_BUDGET+Math.max(0,n-5)*25000 }
 
@@ -2096,8 +2104,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(S.loading){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
     var cid=isCats?S.main:(isHome&&S.cat!=='all'?S.cat:'');
     if(cid&&S.hitLimit) catFetch(cid);
+    var pk=needPull();
     var list=sortList(customerList());
-    if(!list.length&&cid&&CATX[cid]&&!CATX[cid].done){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
+    if(!list.length&&((cid&&CATX[cid]&&!CATX[cid].done)||(pk&&CATX[pk]&&!CATX[pk].done))){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
     if(!list.length){
       var m;
       if(isSaved) m=[t('emptySavedT'),t('emptySavedS')];
@@ -5087,12 +5096,13 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function showWelcome(){
     if($('wov')) return;
     var idx=0,ov=h('div',{class:'ov mid',id:'wov',role:'dialog','aria-modal':'true'});
-    var slides=[['🌐','w1T','w1S',true],['🎨','w2T','w2S'],['🔔','w3T','w3S'],['🔍','w4T','w4S'],['🎯','w5T','w5S']];
+    var slides=[['🌐','w1T','w1S',true]];
     function finish(){ lsSet('nesam-welcomed',1); lsSet('nesam-popup',Date.now()); ov.remove(); render() }
+    function toGuide(){ lsSet('nesam-welcomed',1); lsSet('nesam-popup',Date.now()); ov.remove(); S.tab='home'; render(); window.scrollTo(0,0); setTimeout(coach,600) }
     function draw(){
       ov.replaceChildren();
       var sl=slides[idx],sh=h('div',{class:'sheet',style:'text-align:center'});
-      sh.append(h('div',{style:'text-align:end'},idx<slides.length-1&&h('button',{type:'button',class:'wskip',onclick:finish},t('wSkip'))));
+      sh.append(h('div',{style:'text-align:end'},h('button',{type:'button',class:'wskip',onclick:finish},t('wSkip'))));
       sh.append(h('div',{class:'wbig'},sl[0]),h('h2',{style:'margin:8px 0'},t(sl[1])),h('p',{class:'hint',style:'font-size:15px'},t(sl[2])));
       if(sl[3]){
         var sel=h('select',{style:'width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;padding:0 12px;margin:8px 0'},LANGS.map(function(l){return h('option',{value:l[0],selected:S.lang===l[0]?true:null},l[1])}));
@@ -5100,10 +5110,44 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         sh.append(sel);
       }
       sh.append(h('div',{class:'wdots'},slides.map(function(x,i){return h('i',{class:i===idx?'on':''})})));
-      sh.append(h('button',{class:'wgo',type:'button',onclick:function(){ if(idx<slides.length-1){idx++;draw()} else finish() }},idx<slides.length-1?t('wNext'):t('wStart')));
+      sh.append(h('button',{class:'wgo',type:'button',onclick:toGuide},t('wNext')));
       ov.append(sh);
     }
     draw(); document.body.append(ov);
+  }
+
+  function coach(){
+    var all=[
+      ['#segbar','டீல்ஸ் / கடைகள்: எல்லா ஆஃபரும் பார்க்க "டீல்ஸ்", கடை வாரியாக பார்க்க "கடைகள்" அழுத்துங்க.','"Deals" shows all offers, "Stores" shows them store by store.'],
+      ['#sfbtn','ஒரே கடை டீல்ஸ் மட்டும் வேண்டுமா? இங்கே அழுத்தி கடையைத் தேர்வு செய்யுங்க.','Want one store only? Tap here and pick it.'],
+      ['#feed .card','ஒவ்வொரு டீல் கார்டிலும் விலை இருக்கும். "வாங்க" பட்டனை அழுத்தினால் கடையில் திறக்கும்.','Each card shows the price. Tap the deal button to open it in the store.'],
+      ['#tab-outfits','My Stylist: முழு அவுட்ஃபிட் பார்த்து ஒவ்வொரு பொருளையும் வாங்கலாம்.','My Stylist: full outfits, buy each item.'],
+      ['#tab-cats','Categories: பெண்கள், வீடு, குழந்தைகள் என வகை வாரியாக பாருங்க.','Categories: browse Women, Home, Kids and more.'],
+      ['#tab-saved','பிடித்த டீலில் ♡ அழுத்தினால் இங்கே சேமிக்கப்படும்.','Tap ♡ on a deal to keep it here.'],
+      ['#gameBtn','விலை ஊகிக்கும் விளையாட்டு. விளையாடிப் பாருங்க!','Guess-the-price game. Try it!'],
+      ['#bellBtn','புதிய டீல் தகவல் பெற இங்கே அறிவிப்பை ஆன் செய்யுங்க.','Turn on alerts for new deals here.'],
+      ['#themeBtn','ஆப்பின் நிறம், தோற்றத்தை மாற்றலாம்.','Change the colours and look.'],
+      ['#langBtn','மொழியை இங்கே மாற்றலாம்.','Change the language here.'],
+      ['.shbtn','ஆப் பிடித்திருந்தால் நண்பர்களுக்கு பகிருங்க 🙏','Like the app? Share it with friends 🙏'],
+      ['#tab-follow','Follow: எங்கள் சோசியல் பக்கங்கள்.','Follow: our social pages.']
+    ];
+    function shown(sel){ var e=document.querySelector(sel); if(!e) return null; var r=e.getBoundingClientRect(); return (r.width>0&&r.height>0)?e:null }
+    var steps=all.filter(function(x){return shown(x[0])}),i=0;
+    if(!steps.length) return;
+    var ta=S.lang==='ta',blk=h('div',{class:'tg-block'}),hole=h('div',{class:'tg-hole'}),tip=h('div',{class:'tg-tip',role:'dialog'});
+    function end(){ blk.remove(); hole.remove(); tip.remove(); window.scrollTo(0,0) }
+    function draw(){
+      var e=shown(steps[i][0]); if(!e){ if(++i<steps.length) return draw(); return end() }
+      if(steps[i][0]==='#feed .card') e.scrollIntoView({block:'center'}); else window.scrollTo(0,0);
+      var r=e.getBoundingClientRect(),H=window.innerHeight,hh=Math.min(r.height,H*.5);
+      hole.style.cssText='left:'+(r.left-4)+'px;top:'+(r.top-4)+'px;width:'+(r.width+8)+'px;height:'+(hh+8)+'px';
+      tip.style.top=''; tip.style.bottom='';
+      if(r.top+hh/2<H/2) tip.style.top=Math.min(r.top+hh+16,H-190)+'px'; else tip.style.bottom=Math.max(H-r.top+16,12)+'px';
+      tip.replaceChildren(h('small',null,(i+1)+' / '+steps.length),h('p',null,ta?steps[i][1]:steps[i][2]),h('div',null,
+        h('button',{type:'button',onclick:end},ta?'தவிர்':'Skip'),
+        h('button',{type:'button',class:'n',onclick:function(){ if(++i<steps.length) draw(); else end() }},i<steps.length-1?(ta?'அடுத்து →':'Next →'):(ta?'ஆரம்பிக்கலாம் ✓':'Start ✓'))));
+    }
+    document.body.append(blk,hole,tip); draw();
   }
 
   /* ===== new-deal popup (only for a deal not yet seen) ===== */
@@ -5277,7 +5321,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var ST_FAM=['amazon','flipkart','myntra','ajio','meesho','shopsy','jiomart','nykaa','tata cliq','croma','reliance digital','boat','firstcry','lenskart','pharmeasy','tata 1mg','netmeds','bigbasket','mamaearth','bata','puma','adidas','nike','decathlon','pepperfry','makemytrip','goibibo','cleartrip','redbus','bookmyshow','samsung','dell','realme','havells','swiss beauty','mcaffeine'];
   function stFam(x){ var n=String(x.name||'').toLowerCase(); for(var i=0;i<ST_FAM.length;i++){ if(n===ST_FAM[i]||n.indexOf(ST_FAM[i]+' ')===0) return i } return ST_FAM.length }
   function stColor(n){ return STC[n]||(n==='boAt'?'#C8102E':'#5B6385') }
-  var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com','traveloka':'traveloka.com'};
+  var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com','traveloka':'traveloka.com','hamaramall':'hamaramall.com','swiss beauty':'swissbeauty.in','neemans':'neemans.com','ageasy':'ageasy.com','noise':'gonoise.com','firstcry':'firstcry.com','zandu':'zanducare.com','zandu care':'zanducare.com','booking.com':'booking.com','palmolive':'palmolive.co.in','hyugalife':'hyugalife.com','agoda':'agoda.com','akasa air':'akasaair.com','realme':'realme.com','vijay sales':'vijaysales.com','oppo':'oppo.com','fastrack':'fastrack.in','hummel':'hummel.net'};
   /* logo: the one the admin uploaded, else the store's own site icon, else the first letter */
   function stLogo(x){
     var n=String(x.name||'?'),up=/^(data:image\/(png|jpe?g|webp);base64,|https:\/\/(img1|www)\.paisawapas\.com\/)/.test(x.logo||'')?x.logo:'',d=ST_DOM[n.toLowerCase()],src=up||(d?'https://www.google.com/s2/favicons?domain='+d+'&sz=128':'');
@@ -5437,22 +5481,35 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var m={}; S.deals.forEach(function(d){ if(!d.title||d.sample||isEnded(d)||isExpired(d)||isHiddenCat(normCat(d.category))) return; var n=storeKey(d); if(n) m[n]=(m[n]||0)+1 });
     return Object.keys(m).map(function(n){return {n:n,c:m[n]}}).sort(function(a,b){return b.c-a.c});
   }
+  var SC_KNOWN=['Flipkart','Amazon','Meesho','Ajio','Myntra','boAt','Hamaramall','Wondergifts','Shopsy','Nykaa','Hummel','Tata CLiQ','Swiss Beauty','Neemans','AGEasy','Noise','FirstCry','Zandu','Booking.com','Brillare','Palmolive','Hyugalife','by Naked Fact','Zandu Care','BlackCarrot','Strch','PlayboxTV','Agoda','Akasa Air','realme','Vijay Sales','Oppo','Fastrack'];
+  var SC={c:null,at:0,busy:false};
+  function scLoad(done){
+    if(!SC.c){ var k=lsGet('tp-sc',null); if(k&&k.c){ SC.c=k.c; SC.at=k.at } }
+    if(SC.busy||!(S.live&&S.db)||(SC.c&&Date.now()-SC.at<216e5)) return;
+    SC.busy=true;
+    var col=S.db.collection('deals'),c={},names=SC_KNOWN.slice();
+    storeList().forEach(function(x){ if(names.indexOf(x.n)<0) names.push(x.n) });
+    Promise.all(names.map(function(n){ return col.where('source','==',n).count().then(function(a){ if(a) { c[n]=a; return } return col.where('storeName','==',n).count().then(function(b){ if(b) c[n]=b }) }) })).then(function(){
+      SC.c=c; SC.at=Date.now(); SC.busy=false; lsSet('tp-sc',{c:c,at:SC.at}); done();
+    }).catch(function(){ SC.busy=false });
+  }
   function openStoreSheet(){
-    var ta=S.lang==='ta';
     var old=document.querySelector('.dsheet.sfs'); if(old) old.remove();
     var sh=h('div',{class:'dsheet sfs',role:'dialog','aria-modal':'true'}),box=h('div',{style:'position:relative'});
-    function closeSh(){ sh.remove(); if(!S.store&&S.limit>=1000){ S.limit=PAGE; subscribeDeals() } }
+    function closeSh(){ sh.remove() }
     sh.addEventListener('click',function(e){ if(e.target===sh) closeSh() });
-    function pick(n){ S.store=n; sh.remove(); if(!n&&S.limit>=1000){ S.limit=PAGE; subscribeDeals() } else render(); window.scrollTo(0,0) }
+    function pick(n){ S.store=n; sh.remove(); render(); window.scrollTo(0,0) }
     function fill(){
-      var L=storeList(),tot=L.reduce(function(a,x){return a+x.c},0),loading=S.hitLimit;
-      function row(n,c,col,ini){ var on=S.store===n; return h('button',{class:'sfrow',type:'button','aria-pressed':on?'true':'false',onclick:function(){pick(n)}},h('i',{style:'background:'+col},ini),h('b',null,n||okl('எல்லா கடைகளும்','All stores')),h('span',null,okl('{n} டீல்ஸ்','{n} deals').split('{n}').join(c)),on?h('em',null,'✓'):null) }
+      var L;
+      if(SC.c) L=Object.keys(SC.c).map(function(n){return {n:n,c:SC.c[n]}}).sort(function(a,b){return b.c-a.c});
+      else { L=storeList().map(function(x){return {n:x.n,c:0}}); SC_KNOWN.slice(0,12).forEach(function(n){ if(!L.some(function(y){return y.n===n})) L.push({n:n,c:0}) }) }
+      function row(n,c){ var on=S.store===n,ic=n?stLogo(stLive().filter(function(x){return String(x.name).toLowerCase()===n.toLowerCase()})[0]||{name:n}):h('i',{style:'background:#5B6385'},'★'); return h('button',{class:'sfrow',type:'button','aria-pressed':on?'true':'false',onclick:function(){pick(n)}},ic,h('b',null,n||okl('எல்லா கடைகளும்','All stores')),h('span',null,c?okl('{n} டீல்ஸ்','{n} deals').split('{n}').join(c):''),on?h('em',null,'✓'):null) }
+      var tot=L.reduce(function(a,x){return a+x.c},0);
       box.replaceChildren(h('button',{class:'dx',type:'button','aria-label':'Close',onclick:closeSh},'×'),h('h3',null,okl('எந்த கடை டீல்ஸ் பாக்கணும்?','Show deals from')),
-        loading?h('p',{style:'color:var(--muted);font-size:13px'},'⏳ '+okl('எல்லா டீல்ஸையும் ஏத்துது…','Loading all deals…')):null,
-        h('div',{class:'sfl'},[row('',tot,'#5B6385','★')].concat(L.map(function(x){return row(x.n,x.c,STC[x.n]||'#8A94A6',L.filter(function(y){return y.n.charAt(0)===x.n.charAt(0)}).length>1?x.n.slice(0,2):x.n.charAt(0))}))));
+        h('div',{class:'sfl'},[row('',tot)].concat(L.map(function(x){return row(x.n,x.c)}))));
     }
     sh.append(box); fill(); document.body.append(sh);
-    if(S.hitLimit&&S.live){ S.limit=1000; S.afterSnap=function(){ if(sh.isConnected) fill() }; subscribeDeals() }
+    scLoad(function(){ if(sh.isConnected) fill() });
   }
   function setHH(){ var e=document.querySelector('.hdr'); if(e) document.documentElement.style.setProperty('--hh',e.offsetHeight+'px') }
   var _hhInit=false;
@@ -5566,6 +5623,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   $('gameBtn').addEventListener('click',openGame);
   var _tw=0; (function tw(){ if(lsGet('nesam-welcomed',0)||/seller/.test(location.hash||'')) return; if(S.live&&!S.setReady&&_tw++<10){ setTimeout(tw,500); return } if(featOn('tour')) showWelcome() })();
   var hasLang=lsGet('nesam-lang',null);
+  if(!/seller/.test(location.hash||'')){ var dc0=lsGet('tp-dc',null); if(dc0&&dc0.length){ S.deals=dc0; S.loading=false; setTimeout(function(){ try{ render() }catch(e){} },0) } }
   var savedLang=hasLang||'ta'; S.lang=T[savedLang]?savedLang:'ta';
   S.stripN=(parseInt(lsGet('tp-sn',0),10)||0)+1; lsSet('tp-sn',S.stripN);
   S.saved=new Set(lsGet('nesam-saved',[]));{S.gc=(function(v){v=parseInt(v,10);return (v===3||v===4)?v:2})(lsGet('nesam-gc',2));var _ct=lsGet('nesam-ct','');S.ct=(MODELS.some(function(m){return m.id===_ct}))?_ct:'';var _vm=lsGet('nesam-vm','grid');S.vm=(_vm==='big'||_vm==='list')?_vm:'grid';}
@@ -5630,12 +5688,29 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       c.done=true; catMerge(); render();
     },function(){ delete CATX[id] });
   }
+  function pullInto(key,q){
+    if(CATX[key]||!(S.live&&S.db)) return;
+    var c=CATX[key]={list:[],done:false};
+    q().get().then(function(sn){
+      c.list=sn.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)});
+      c.done=true; catMerge(); render();
+    },function(){ delete CATX[key] });
+  }
+  function needPull(){
+    if(!S.hitLimit||!S.live||!S.db) return '';
+    var col=function(){return S.db.collection('deals')},k='';
+    if(S.q.trim().length>=3){ k='q'; pullInto(k,function(){return col().orderBy('createdAt','desc').limit(200)}) }
+    else if(S.store){ k='st:'+S.store; var n=S.store; pullInto(k,function(){return col().where('source','==',n).limit(100)}); pullInto(k+':o',function(){return col().where('storeName','==',n).limit(100)}) }
+    else if(S.zone){ var z=findZone(S.zone); if(z){ k='z:'+z.k; pullInto(k,function(){return z.over?col().where('newPrice','>',z.n).limit(60):col().where('newPrice','<',z.n+1).limit(60)}) } }
+    return k;
+  }
   function subscribeDeals(){
     if(S.unsub){try{S.unsub()}catch(e){}}
     var slowT=setTimeout(function(){S.slow=true;render()},10000);
     S.unsub=S.db.collection('deals').orderBy('createdAt','desc').limit(S.limit).onSnapshot(function(snap){
       clearTimeout(slowT);
       S.deals=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)});
+      if(!S.admin&&snap.size){ try{ lsSet('tp-dc',S.deals.slice(0,20)) }catch(e){} }
       S.hitLimit=snap.size>=S.limit; S.loading=false;S.slow=false; if(!S.loadMs){ try{ S.loadMs=Math.round(performance.now()) }catch(e){} }
       if(!S.topUp&&S.limit<PAGE){ S.topUp=1; setTimeout(function(){ if(S.limit<PAGE){ S.limit=PAGE; subscribeDeals() } },4000) }
       pinXMerge(); catMerge(); loadPinX();
