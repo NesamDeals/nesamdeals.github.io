@@ -2148,6 +2148,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var OCAT={Women:['f','fm'],Men:['m','fm'],Kids:['kb','kg','kn','kk']};
   function oFeedCard(slot){ var g=OCAT[S.cat],a=g?S.outfits.filter(function(x){return g.indexOf(x.gender)>=0}):oFeedList(),n=a.length; if(!n) return null; return oMini(a[(S.ooff+slot)%n]) }
   function openOutfit(id){
+    try{ if(!TRK.seen['o_'+id]){ TRK.seen['o_'+id]=1; dcInc('o_'+id,'v') } }catch(e){}
     S.oFrom=(S.tab==='outfits')?'':S.tab; S.oY=window.scrollY||0; S.oHist=true; S.oid=id; S.tab='outfits';
     if(location.hash==='#outfit-'+id) route(); else { try{ location.hash='outfit-'+id }catch(e){ render(); window.scrollTo(0,0) } }
   }
@@ -2167,9 +2168,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       S.oid=ol.id; S.oFrom=''; S.oHist=false; S.tab='outfits'; render(); setTimeout(function(){ window.scrollTo(0,ol.y||0) },60);
     }catch(e){}
   }
-  function oItem(it,vm){
+  function oItem(it,vm,oid){
     var im=safeImg(it.i),np=Number(it.np)||0,mr=Number(it.mrp)||0;
-    return h('a',{class:'oit',href:safeUrl(it.l)||'#',target:'_blank',rel:'noopener noreferrer sponsored',onclick:function(){ try{ trkAdd(['clicks']) }catch(e){} }},
+    return h('a',{class:'oit',href:safeUrl(it.l)||'#',target:'_blank',rel:'noopener noreferrer sponsored',onclick:function(){ try{ trkAdd(['clicks']); if(oid) dcInc('o_'+oid,'c') }catch(e){} }},
       im?h('img',{class:'oi',src:im,alt:'',loading:'lazy',referrerpolicy:'no-referrer'}):h('span',{class:'oi'},'🛍️'),
       h('span',{class:'on'},h('b',null,String(it.n||'')),it.s?h('small',null,it.s):null),
       h('span',{class:'op'},mr>np?h('s',null,inr(mr)):null,h('strong',null,inr(np))),
@@ -2182,7 +2183,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     box.append(h('h2',{class:'ptitle',style:'margin:10px 0 0'},oName(o)));
     box.append(h('div',{class:'otot'},h('div',{class:'opr'},h('small',null,ot('allBuy')),tt.m>tt.n?h('s',null,inr(tt.m)):null,h('strong',null,inr(tt.n))),tt.sv>0?h('span',{class:'osave'},ot('save',{x:inr(tt.sv)})):null));
     var list=h('div',{class:'oitems'}),btns=[];
-    function paint(){ list.className='oitems '+(S.ovm==='g2'?'g2':S.ovm==='g3'?'g3':'l'); list.replaceChildren.apply(list,(o.items||[]).map(function(it){return oItem(it,S.ovm)})); btns.forEach(function(b){ b[0].setAttribute('aria-pressed',(S.ovm===b[1]||(b[1]==='l'&&S.ovm==='list'))?'true':'false') }) }
+    function paint(){ list.className='oitems '+(S.ovm==='g2'?'g2':S.ovm==='g3'?'g3':'l'); list.replaceChildren.apply(list,(o.items||[]).map(function(it){return oItem(it,S.ovm,o.id)})); btns.forEach(function(b){ b[0].setAttribute('aria-pressed',(S.ovm===b[1]||(b[1]==='l'&&S.ovm==='list'))?'true':'false') }) }
     var vs=h('div',{class:'ovs'});
     [['l','☰'],['g2','▦ 2'],['g3','▦ 3']].forEach(function(m){ var b=h('button',{type:'button','aria-label':m[0],onclick:function(){ S.ovm=m[0]; lsSet('nesam-ovm',m[0]); paint() }},m[1]); btns.push([b,m[0]]); vs.append(b) });
     box.append(h('div',{class:'ovb'},h('span',{class:'ovn'},ot('items',{n:tt.c})),vs));
@@ -2831,8 +2832,67 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     STAT.loading=true; STAT.err=false;
     S.db.collection('stats').get().then(function(sn){ STAT.docs=sn.docs.map(function(d){var x=d.data();x._day=d.id;return x}); STAT.loading=false; if(S.stab==='stats') renderSeller(); else if(S.stab==='promo') prPaintList(); try{advPaint()}catch(e){} }).catch(function(){ STAT.err=true; STAT.loading=false; STAT.docs=[]; if(S.stab==='stats') renderSeller() });
   }
+  /* ---- full report (admin): loads only when asked, then kept on this device ---- */
+  var REP={d:null,busy:false,err:false,all:false};
+  function repDay(t){ var d=new Date(t); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2) }
+  function repShow(k){ var p=String(k).split('-'); return p[2]+'-'+p[1]+'-'+p[0] }
+  function repLoad(){
+    if(REP.busy||!S.live||!S.db) return;
+    REP.busy=true; REP.err=false; renderSeller();
+    var db=S.db;
+    Promise.all([db.collection('deals').get(),db.collection('outfits').get(),db.collection('promos').get(),db.collection('dcount').get()]).then(function(r){
+      var dc={}; r[3].docs.forEach(function(x){dc[x.id]=x.data()||{}});
+      var deals=r[0].docs.map(function(x){var v=x.data()||{};v.id=x.id;return v}).filter(function(v){return v.title&&!v.sample}).map(function(v){var n=dc[v.id]||{};return {t:v.createdAt||0,n:String(v.title).slice(0,60),c:normCat(v.category),s:String(storeName(v)||v.source||'Other'),e:(isEnded(v)||isExpired(v))?1:0,v:+n.v||0,k:+n.c||0}});
+      var outs=r[1].docs.map(function(x){var v=x.data()||{},n=dc['o_'+x.id]||{};return {t:v.createdAt||0,n:oName(v),g:v.gender||'m',v:+n.v||0,k:+n.c||0}});
+      var stores=stMerge(r[2].docs.map(function(x){var v=x.data()||{};v.id=x.id;return v})).map(function(x){var n=dc['s_'+x.id]||{};return {n:String(x.name||'?'),on:x.on!==false?1:0,p:x.pin?1:0,k:+n.c||0}});
+      REP.d={at:Date.now(),deals:deals,outs:outs,stores:stores}; REP.busy=false;
+      try{ lsSet('tp-rep',REP.d) }catch(e){}
+      if(S.stab==='stats') renderSeller();
+    }).catch(function(){ REP.busy=false; REP.err=true; if(S.stab==='stats') renderSeller() });
+  }
+  function fullReport(){
+    if(!REP.d) REP.d=lsGet('tp-rep',null);
+    var d=REP.d,box=h('section',{class:'panel'},h('h3',null,'📦 '+A('ஆப் முழு விவரம்')),
+      h('button',{type:'button',class:'moreb',onclick:repLoad},REP.busy?A('ஏற்றுது…'):d?A('🔄 முழு விவரம் புதுப்பி'):A('📊 முழு விவரம் காட்டு')),
+      h('p',{class:'hint'},d?A('கடைசியா எடுத்தது')+': '+new Date(d.at).toLocaleString('en-IN'):A('தேவைப்படும்போது மட்டும் அழுத்துங்க. ஒவ்வொரு தடவையும் டேட்டா படிக்கும்.')));
+    if(REP.err) box.append(h('p',{class:'hint'},A('படிக்க முடியல. இணையத்தை பார்த்து மறுபடி அழுத்துங்க.')));
+    if(!d) return box;
+    function tiles(a){ return h('div',{class:'xsgrid'},a.map(function(x){return h('div',{class:'xst'},h('b',null,String(x[0])),h('span',null,A(x[1])))})) }
+    function table(head,rows){ return h('div',{style:'overflow-x:auto'},h('table',{class:'xstab'},h('tr',null,head.map(function(x){return h('th',null,x?A(x):'')})),rows.map(function(r){return h('tr',null,r.map(function(c){return h('td',null,String(c))}))}))) }
+    function sub(x){ return h('h3',{class:'xsh'},x) }
+    function sum(a,f){ return a.reduce(function(n,x){return n+(x[f]||0)},0) }
+    var now=new Date(),today=repDay(now),yest=repDay(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1)),wk=repDay(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),mon=today.slice(0,7);
+    var D={},O={};
+    d.deals.forEach(function(x){ if(!x.t) return; var k=repDay(x.t); D[k]=(D[k]||0)+1 });
+    d.outs.forEach(function(x){ if(!x.t) return; var k=repDay(x.t); O[k]=(O[k]||0)+1 });
+    var keys=Object.keys(D).concat(Object.keys(O).filter(function(k){return !D[k]})).sort().reverse();
+    var wkN=0,mN=0; Object.keys(D).forEach(function(k){ if(k>=wk) wkN+=D[k]; if(k.slice(0,7)===mon) mN+=D[k] });
+    var ended=sum(d.deals,'e');
+    box.append(sub('🏷️ '+A('டீல்ஸ்')),tiles([[d.deals.length,'ஆப்ல மொத்தம்'],[D[today]||0,'இன்னைக்கு'],[D[yest]||0,'நேத்து'],[wkN,'7 நாள்'],[mN,'இந்த மாதம்'],[d.deals.length-ended,'நடப்புல'],[ended,'முடிந்தது'],[sum(d.deals,'k'),'மொத்த தொடுதல்']]));
+    var top=Object.keys(D).sort(function(a,b){return D[b]-D[a]||(a<b?1:-1)}).slice(0,5);
+    box.append(sub('🏆 '+A('அதிகம் டீல் போட்ட நாட்கள்')),table(['','தேதி','டீல்ஸ்'],top.map(function(k,i){return [i+1,repShow(k),D[k]]})));
+    box.append(sub('📅 '+A('தேதி வாரியா')),table(['தேதி','டீல்ஸ்','அவுட்ஃபிட்'],(REP.all?keys:keys.slice(0,14)).map(function(k){return [repShow(k),D[k]||0,O[k]||0]})));
+    if(keys.length>14) box.append(h('button',{type:'button',class:'moreb',onclick:function(){REP.all=!REP.all;renderSeller()}},REP.all?A('சுருக்கு'):A('எல்லா தேதியும் காட்டு')+' ('+keys.length+')'));
+    function group(list,f){ var m={}; list.forEach(function(x){ var g=m[x[f]]=m[x[f]]||{n:0,v:0,k:0}; g.n++; g.v+=x.v; g.k+=x.k }); return Object.keys(m).map(function(key){return {key:key,n:m[key].n,v:m[key].v,k:m[key].k}}).sort(function(a,b){return b.k-a.k||b.n-a.n}) }
+    box.append(sub('🗂️ '+A('வகை வாரியா')),table(['வகை','டீல்ஸ்','👁 பார்த்தது','👆 தொட்டது'],group(d.deals,'c').map(function(g){return [acat(g.key),g.n,g.v,g.k]})));
+    box.append(sub('🛒 '+A('எந்த கடை டீல்ஸ்')),table(['கடை','டீல்ஸ்','👁 பார்த்தது','👆 தொட்டது'],group(d.deals,'s').map(function(g){return [g.key,g.n,g.v,g.k]})));
+    function best(list,f){ return list.filter(function(x){return x[f]>0}).sort(function(a,b){return b[f]-a[f]}).slice(0,15) }
+    var bd=best(d.deals,'k');
+    box.append(sub('🔥 '+A('அதிகம் தொட்ட டீல்ஸ்')),bd.length?table(['டீல்','👁','👆'],bd.map(function(x){return [x.n,x.v,x.k]})):h('p',{class:'hint'},'—'));
+    var st=d.stores,sc=best(st,'k');
+    box.append(sub('🏬 '+A('ஸ்டோர்ஸ்')),tiles([[st.length,'மொத்த ஸ்டோர்'],[sum(st,'on'),'ஆன்ல இருப்பது'],[sum(st,'p'),'Pin பண்ணது'],[sum(st,'k'),'ஸ்டோர் தொடுதல்'],[st.filter(function(x){return x.k>0}).length,'தொடுதல் வந்த ஸ்டோர்'],[st.filter(function(x){return !x.k}).length,'ஒண்ணும் வராதது']]),
+      sc.length?table(['ஸ்டோர்','👆 தொட்டது'],sc.map(function(x){return [x.n,x.k]})):h('p',{class:'hint'},'—'));
+    var G={m:'👕 ஆண்',f:'👗 பெண்',fm:'ஆண் + பெண்',kb:'👦 ஆண் குழந்தை',kg:'👧 பெண் குழந்தை',kn:'👶 நியூ பார்ன்',kk:'குழந்தைகள் இருவர்',fam:'👨‍👩‍👧 ஃபேமிலி'},gm=group(d.outs,'g');
+    box.append(sub('✨ '+A('My Stylist')),tiles([[d.outs.length,'மொத்த போஸ்ட்'],[sum(d.outs,'v'),'பார்த்தது'],[sum(d.outs,'k'),'பொருள் தொட்டது']]),
+      table(['பிரிவு','போஸ்ட்','👁 பார்த்தது','👆 தொட்டது'],Object.keys(G).map(function(key){var g=gm.filter(function(x){return x.key===key})[0]||{n:0,v:0,k:0};return [A(G[key]),g.n,g.v,g.k]})));
+    var bo=d.outs.filter(function(x){return x.k||x.v}).sort(function(a,b){return b.k-a.k||b.v-a.v}).slice(0,10);
+    if(bo.length) box.append(table(['அவுட்ஃபிட்','👁','👆'],bo.map(function(x){return [x.n,x.v,x.k]})));
+    box.append(h('p',{class:'hint'},A('My Stylist பார்த்தது/தொட்டது இந்த அப்டேட்டுக்கு பிறகு தான் எண்ணப்படும். நீக்கிய டீல்ஸ் கணக்கில் வராது. உங்க admin போன்ல தொடுவது எண்ணப்படாது.')));
+    return box;
+  }
   function sellerStats(){
     var wrap=h('div',{class:'xstats'});
+    wrap.append(fullReport());
     if(STAT.docs===null&&!STAT.loading) statsLoad();
     var bar=h('div',{class:'xsrange'},[[1,'இன்று'],[7,'7 நாள்'],[30,'30 நாள்'],[9999,'மொத்தம்']].map(function(r){return h('button',{type:'button','aria-pressed':STAT.range===r[0]?'true':'false',onclick:function(){STAT.range=r[0];renderSeller()}},A(r[1]))}),h('button',{type:'button',onclick:function(){STAT.docs=null;renderSeller()}},A('🔄 புதுப்பி')));
     wrap.append(bar);
