@@ -5131,13 +5131,27 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
   /* ===== Stores segment: store offer posts (saved in 'promos' with kind:'store') ===== */
   var ST_NAMES=['Flipkart','Amazon','Myntra','Ajio','Meesho','Shopsy','boAt'],ST_PIN_MAX=3,STF=null,ST_SEEN={};
+  /* many stores are kept in one document (kind:'storeset') so a visit costs 1 read, not one per store */
+  function stMerge(all){
+    var one=all.filter(function(o){return o.kind==='store'}),have={};
+    one.forEach(function(o){ have[String(o.name||'').toLowerCase()]=1 });
+    all.forEach(function(doc){ if(doc.kind!=='storeset') return; (doc.items||[]).forEach(function(it){ if(!it||have[String(it.name||'').toLowerCase()]) return; one.push(Object.assign({},it,{kind:'store',set:doc.id})) }) });
+    return one.sort(stSort);
+  }
+  /* change (patch) or remove (patch null) a store, whether it has its own document or sits in a set */
+  function stPut(x,patch){
+    if(!x.set){ var ref=S.db.collection('promos').doc(x.id); return patch?ref.update(patch):ref.delete() }
+    var items=(S.stores||[]).filter(function(y){return y.set===x.set}).map(function(y){ var o=Object.assign({},y); delete o.kind; delete o.set; return o });
+    items=patch?items.map(function(y){return y.id===x.id?Object.assign(y,patch):y}):items.filter(function(y){return y.id!==x.id});
+    return S.db.collection('promos').doc(x.set).update({items:items});
+  }
   function stSort(a,b){ return ((b.pin?1:0)-(a.pin?1:0))||((b.createdAt||0)-(a.createdAt||0)) }
   function stLive(){ var n=Date.now(); return (S.stores||[]).filter(function(x){return x.on!==false&&(!x.end||x.end>=n)&&safeUrl(x.link)}).sort(stSort) }
   function stColor(n){ return STC[n]||(n==='boAt'?'#C8102E':'#5B6385') }
-  var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com'};
+  var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com','traveloka':'traveloka.com'};
   /* logo: the one the admin uploaded, else the store's own site icon, else the first letter */
   function stLogo(x){
-    var n=String(x.name||'?'),up=/^data:image\/(png|jpe?g|webp);base64,/.test(x.logo||'')?x.logo:'',d=ST_DOM[n.toLowerCase()],src=up||(d?'https://www.google.com/s2/favicons?domain='+d+'&sz=128':'');
+    var n=String(x.name||'?'),up=/^(data:image\/(png|jpe?g|webp);base64,|https:\/\/(img1|www)\.paisawapas\.com\/)/.test(x.logo||'')?x.logo:'',d=ST_DOM[n.toLowerCase()],src=up||(d?'https://www.google.com/s2/favicons?domain='+d+'&sz=128':'');
     var box=h('i',{style:'background:'+stColor(n)},n.charAt(0).toUpperCase());
     if(src){ var im=h('img',{alt:n,referrerpolicy:'no-referrer'}); im.addEventListener('load',function(){ box.replaceChildren(im); box.style.background='#fff'; box.classList.add('haslogo') }); im.src=src }
     return box;
@@ -5168,7 +5182,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var vw=h('div',{class:'stview'},[[false,'☰ List'],[true,'▦ Grid']].map(function(o){ return h('button',{type:'button','aria-pressed':S.stGr===o[0]?'true':'false',onclick:function(){ S.stGr=o[0]; lsSet('nesam-stv',o[0]?'grid':'list'); stPaint() }},o[1]) }));
     if(S.stGr) list.classList.add('grid');
     function card(x){
-      if(!ST_SEEN[x.id]){ ST_SEEN[x.id]=1; dcInc('s_'+x.id,'v') }
+      if(!x.set&&!ST_SEEN[x.id]){ ST_SEEN[x.id]=1; dcInc('s_'+x.id,'v') }
       var days=x.end?Math.max(1,Math.ceil((x.end-Date.now())/864e5)):0;
       return h('div',{class:'stcard',onclick:function(e){ if(e.target.closest&&e.target.closest('a')) return; S.stBk=1; location.hash='store-'+x.id }},
         stLogo(x),
@@ -5232,8 +5246,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var data={kind:'store',name:name.slice(0,30),offer:f.offer.trim().slice(0,120),link:link,end:isFinite(en)?en:0,logo:f.logo||'',pin:!!f.pin,on:!!f.on,createdAt:f.createdAt||Date.now()};
     f.busy=true; f.err=''; renderSeller();
     try{
-      var id=f.id;
-      if(id) await S.db.collection('promos').doc(id).set(data); else id=(await S.db.collection('promos').add(data)).id;
+      var id=f.id,old=id&&(S.stores||[]).filter(function(y){return y.id===id})[0];
+      if(old&&old.set){ var patch=Object.assign({},data); delete patch.kind; await stPut(old,patch) }
+      else if(id) await S.db.collection('promos').doc(id).set(data); else id=(await S.db.collection('promos').add(data)).id;
       var c=parseFloat(f.comm);
       try{ if(c>=0) await S.db.collection('dealpriv').doc('s_'+id).set({comm:c}); else await S.db.collection('dealpriv').doc('s_'+id).delete() }catch(e){}
       STF=stBlank(); STF.ok=A('கடை போட்டாச்சு ✔');
@@ -5254,9 +5269,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('div',{class:'hint'},'👆 '+(+c.c||0)+' · 👁 '+(+c.v||0)),
         h('div',{class:'racts'},
           h('button',{type:'button',onclick:function(){ STF={logo:x.logo||'',id:x.id,name:ST_NAMES.indexOf(x.name)>=0?x.name:'Other',other:ST_NAMES.indexOf(x.name)>=0?'':x.name,offer:x.offer||'',link:x.link||'',end:dInput(x.end),comm:cm!=null?String(cm):'',pin:!!x.pin,on:x.on!==false,createdAt:x.createdAt||null,err:'',ok:'',busy:false}; renderSeller(); window.scrollTo(0,0) }},'✏️ '+A('திருத்து')),
-          h('button',{type:'button',onclick:function(){ if(!x.pin&&stPinFull(x.id)){ toast(A('3 கடை மட்டும்தான் Pin பண்ண முடியும்.')); return } S.db.collection('promos').doc(x.id).update({pin:!x.pin}).catch(stFail) }},x.pin?A('📌 எடு'):'📌 Pin'),
-          h('button',{type:'button',onclick:function(){ S.db.collection('promos').doc(x.id).update({on:x.on===false}).catch(stFail) }},x.on===false?A('ஆன் பண்ணு'):A('ஆஃப் பண்ணு')),
-          armBtn(A('நீக்கு'),A('உறுதியா?'),function(){ S.db.collection('promos').doc(x.id).delete().then(function(){ S.db.collection('dealpriv').doc('s_'+x.id).delete().catch(function(){}); toast('✔') }).catch(stFail) },'del')))));
+          h('button',{type:'button',onclick:function(){ if(!x.pin&&stPinFull(x.id)){ toast(A('3 கடை மட்டும்தான் Pin பண்ண முடியும்.')); return } stPut(x,{pin:!x.pin}).catch(stFail) }},x.pin?A('📌 எடு'):'📌 Pin'),
+          h('button',{type:'button',onclick:function(){ stPut(x,{on:x.on===false}).catch(stFail) }},x.on===false?A('ஆன் பண்ணு'):A('ஆஃப் பண்ணு')),
+          armBtn(A('நீக்கு'),A('உறுதியா?'),function(){ stPut(x,null).then(function(){ S.db.collection('dealpriv').doc('s_'+x.id).delete().catch(function(){}); toast('✔') }).catch(stFail) },'del')))));
     });
   }
   function storeAdmin(){
@@ -5529,7 +5544,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else if(lsGet('nesam-admdev','0')!=='1') dcSome(); }catch(e){} }
     S.dcSub=dcSub; dcSub(false);
     try{ db.collection('reacts').onSnapshot(function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.reacts=m; rxPaint() },function(){}) }catch(e){}
-    try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'}); S.stores=all.filter(function(o){return o.kind==='store'}).sort(stSort); try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
+    try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'&&o.kind!=='storeset'}); S.stores=stMerge(all); try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
     route();
   })();
 })();
