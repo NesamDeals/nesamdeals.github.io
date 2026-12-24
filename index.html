@@ -893,7 +893,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
 .slide img:not(.fitbg){transition:filter .6s ease,transform .6s ease}
 .slide img.bu{filter:blur(14px);transform:scale(1.08)}
 </style>
-<style>.stsub{margin:0 0 10px}.stq{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;border:1px solid var(--brand);background:transparent;color:inherit;font:inherit;margin:0 0 10px}.stgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 12px}.stgrid button{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;border:1px solid var(--brand);background:transparent;color:var(--brand);font:inherit;cursor:pointer}.stgrid button small{font-size:11px}.stgrid button.none{opacity:.35}.stgrid button[aria-pressed=true]{background:var(--brand);color:#fff;opacity:1}.stlist{display:grid;gap:10px}.stnone{text-align:center}</style></head>
+<style>.stsub{margin:0 0 10px}.stq{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:999px;border:1px solid var(--brand);background:transparent;color:inherit;font:inherit;margin:0 0 10px}.stgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 12px}.stgrid button{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;border:1px solid var(--brand);background:transparent;color:var(--brand);font:inherit;cursor:pointer}.stgrid button small{font-size:11px}.stgrid button.none{opacity:.35}.stgrid button[aria-pressed=true]{background:var(--brand);color:#fff;opacity:1}.stlist{display:grid;gap:10px}.stnone{text-align:center}</style><style>.stcard{cursor:pointer}.stsee{display:block;margin-top:4px;font-size:13px;font-weight:700;color:var(--brand)}.stback{border:1px solid var(--line);background:none;color:inherit;font:inherit;font-weight:700;border-radius:999px;padding:8px 16px;margin:0 0 10px;cursor:pointer}.sthead .stcard{cursor:default}.stgo{display:block;text-align:center;background:var(--brand);color:#fff;font-weight:800;border-radius:999px;padding:13px;margin:10px 0 14px;text-decoration:none}.stfeed{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}</style></head>
 <body>
 <script>
 (function(){
@@ -5148,7 +5148,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(!bar){ bar=h('div',{id:'segbar',class:'segbar'}); box=h('div',{id:'storeview'}); br.insertBefore(bar,br.firstChild); br.insertBefore(box,bar.nextSibling) }
     var has=stLive().length>0; if(!has&&S.seg==='stores') S.seg='deals';
     var show=isHome&&has,on=show&&S.seg==='stores';
-    bar.hidden=!show; box.hidden=!on; br.classList.toggle('stmode',on); document.body.classList.toggle('stpage',on);
+    bar.hidden=!show||(on&&/^#store-/.test(location.hash)); box.hidden=!on; br.classList.toggle('stmode',on); document.body.classList.toggle('stpage',on);
     if(!show) return;
     bar.replaceChildren.apply(bar,[['deals','🛍️ '+(ta?'டீல்ஸ்':'Deals')],['stores','🏬 '+(ta?'கடைகள்':'Stores')]].map(function(o){
       return h('button',{type:'button','aria-pressed':(on?'stores':'deals')===o[0]?'true':'false',onclick:function(){ S.seg=o[0]; render(); window.scrollTo(0,0) }},o[1]) }));
@@ -5159,15 +5159,17 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var box=$('storeview'); if(!box||box.hidden) return;
     var ta=S.lang==='ta';
     var all=stLive(),az=S.stAz===true;
+    var pg=/^#store-(.+)$/.exec(location.hash),ps=pg&&all.filter(function(x){return x.id===pg[1]})[0];
+    if(ps){ stPage(box,ps,ta); return }
     var key=function(x){ var c=String(x.name||'').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c)?c:'0-9' };
     var sub=h('div',{class:'segbar stsub'},[[false,ta?'எல்லா கடைகள்':'All stores'],[true,'A – Z']].map(function(o){ return h('button',{type:'button','aria-pressed':az===o[0]?'true':'false',onclick:function(){ S.stAz=o[0]; S.stL=''; S.stQ=''; stPaint() }},o[1]) }));
     var list=h('div',{class:'stlist'}),grid=h('div',{class:'stgrid'}),inp=null;
     function card(x){
       if(!ST_SEEN[x.id]){ ST_SEEN[x.id]=1; dcInc('s_'+x.id,'v') }
       var days=x.end?Math.max(1,Math.ceil((x.end-Date.now())/864e5)):0;
-      return h('div',{class:'stcard'},
+      return h('div',{class:'stcard',onclick:function(e){ if(e.target.closest&&e.target.closest('a')) return; S.stBk=1; location.hash='store-'+x.id }},
         stLogo(x),
-        h('div',{class:'stin'},h('b',null,(x.pin?'📌 ':'')+x.name),h('p',null,(!ta&&/[\u0B80-\u0BFF]/.test(x.offer))?'See today\'s offers on '+x.name:x.offer),days?h('small',null,'⏳ '+(ta?'இன்னும் '+days+' நாள்':days+' days left')):null),
+        h('div',{class:'stin'},h('b',null,(x.pin?'📌 ':'')+x.name),h('p',null,(!ta&&/[\u0B80-\u0BFF]/.test(x.offer))?'See today\'s offers on '+x.name:x.offer),days?h('small',null,'⏳ '+(ta?'இன்னும் '+days+' நாள்':days+' days left')):null,h('span',{class:'stsee'},ta?'டீல்ஸ் பார்க்க ›':'See deals ›')),
         h('a',{href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(){ dcInc('s_'+x.id,'c') }},ta?'கடைக்கு போ →':'Visit →'));
     }
     function fill(){
@@ -5184,6 +5186,32 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(az){ inp=h('input',{type:'search',class:'stq',placeholder:ta?'கடை பெயர் தேடு':'Search for stores','aria-label':'Search for stores',oninput:function(){ S.stQ=inp.value; S.stL=''; fill() }}); inp.value=S.stQ||''; box.replaceChildren(sub,inp,grid,list) }
     else box.replaceChildren(sub,list);
     fill();
+  }
+  /* a store's own page: its button on top, our deals from that store below */
+  var ST_DEALS={};
+  function stPage(box,x,ta){
+    var nm=String(x.name||''),k=nm.toLowerCase();
+    if(!ST_DEALS[x.id]){
+      var c=ST_DEALS[x.id]={list:[],done:!(S.live&&S.db)};
+      var fld=['Amazon','Meesho','Flipkart','Myntra','Ajio','Shopsy'].indexOf(nm)>=0?'source':'storeName';
+      if(!c.done) S.db.collection('deals').where(fld,'==',nm).limit(40).get().then(function(sn){
+        c.list=sn.docs.map(function(d){var v=d.data()||{};v.id=d.id;return v}).filter(function(v){return !v.auto||(dealImgs(v).length>0&&hasPrice(v)&&v.newPrice>0)});
+        c.done=true; render();
+      },function(){ delete ST_DEALS[x.id] });
+    }
+    var st=ST_DEALS[x.id],seen={},list=[];
+    S.deals.concat(st.list).forEach(function(d){ if(seen[d.id]) return; seen[d.id]=1;
+      if(String(storeName(d)||'').trim().toLowerCase()===k&&d.title&&!isEnded(d)&&!isHiddenCat(normCat(d.category))) list.push(d) });
+    list.sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0) });
+    st.list.forEach(function(d){ if(!S.deals.some(function(y){return y.id===d.id})) S.deals.push(d) });
+    var head=h('div',{class:'sthead'},
+      h('button',{type:'button',class:'stback',onclick:function(){ if(S.stBk){ S.stBk=0; history.back() } else location.hash='home' }},ta?'← பின்':'← Back'),
+      h('div',{class:'stcard'},stLogo(x),h('div',{class:'stin'},h('b',null,nm),h('p',null,(!ta&&/[\u0B80-\u0BFF]/.test(x.offer))?'See today\'s offers on '+nm:x.offer))),
+      h('a',{class:'stgo',href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(){ dcInc('s_'+x.id,'c') }},ta?nm+' கடைக்கு போ →':'Go to '+nm+' →'));
+    var feed=h('div',{class:'stfeed'});
+    if(list.length){ feed.append(h('div',{class:'day'},ta?nm+' டீல்ஸ் ('+list.length+')':nm+' deals ('+list.length+')')); list.forEach(function(d){ feed.append(card(d)) }) }
+    else feed.append(h('p',{class:'stnone'},st.done?(ta?'இப்போது '+nm+' டீல் இல்லை. மேலே உள்ள பட்டனில் கடைக்கு போய் பாருங்க.':'No '+nm+' deals right now. Use the button above to visit the store.'):(ta?'டீல்ஸ் வருகிறது…':'Loading deals…')));
+    box.replaceChildren(head,feed);
   }
   function stBlank(){ return {logo:'',id:null,name:'Flipkart',other:'',offer:'',link:'',end:'',comm:'',pin:false,on:true,createdAt:null,err:'',ok:'',busy:false} }
   function stFail(){ toast(A('மாத்த முடியல. மறுபடி முயற்சி பண்ணுங்க.')) }
@@ -5308,6 +5336,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var mo=/^outfit-([A-Za-z0-9_-]+)$/.exec(hsh),backY=-1;
     if(hsh==='seller'&&S.admin) S.view='seller';
     else if(/^deal-[A-Za-z0-9_-]+$/.test(hsh)) S.focus=hsh.slice(5);
+    else if(/^store-/.test(hsh)){ S.tab='home'; S.seg='stores' }
     else if(mo){ S.oid=mo[1]; S.tab='outfits' }
     else if(S.oid){ S.oid=''; if(S.oFrom){ S.tab=S.oFrom; S.oFrom=''; backY=S.oY||0 } }
     render(); window.scrollTo(0,backY>=0?backY:0);
@@ -5315,7 +5344,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   window.addEventListener('hashchange',route);
 
   $('q').addEventListener('input',function(e){S.q=e.target.value;renderShop()});
-  $('tab-home').addEventListener('click',function(){S.tab='home';S.zone='';render();window.scrollTo(0,0)});
+  $('tab-home').addEventListener('click',function(){if(/^#store-/.test(location.hash))location.hash='home';S.tab='home';S.zone='';render();window.scrollTo(0,0)});
   $('tab-saved').addEventListener('click',function(){S.tab='saved';render();window.scrollTo(0,0)});
   $('tab-outfits').addEventListener('click',function(){ if(S.tab==='outfits'&&S.oid){ closeOutfit(); return } S.tab='outfits'; render(); window.scrollTo(0,0) });
   $('tab-cats').addEventListener('click',function(){S.tab='cats';S.main='';S.sub='';S.zone='';render();window.scrollTo(0,0)});
