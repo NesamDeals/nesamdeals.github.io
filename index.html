@@ -2832,30 +2832,49 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     STAT.loading=true; STAT.err=false;
     S.db.collection('stats').get().then(function(sn){ STAT.docs=sn.docs.map(function(d){var x=d.data();x._day=d.id;return x}); STAT.loading=false; if(S.stab==='stats') renderSeller(); else if(S.stab==='promo') prPaintList(); try{advPaint()}catch(e){} }).catch(function(){ STAT.err=true; STAT.loading=false; STAT.docs=[]; if(S.stab==='stats') renderSeller() });
   }
-  /* ---- full report (admin): loads only when asked, then kept on this device ---- */
-  var REP={d:null,busy:false,err:false,all:false};
+  /* ---- full report (admin). Deals and outfits are kept on this device: after the first time only new ones are read
+     (everything is read again once a day, or when a count no longer matches). Clicks and stores are already live in the admin app. */
+  var REP={d:null,busy:false,err:false,all:false,last:0,c:null};
   function repDay(t){ var d=new Date(t); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2) }
   function repShow(k){ var p=String(k).split('-'); return p[2]+'-'+p[1]+'-'+p[0] }
-  function repLoad(){
+  function repDealRow(v){ return {t:v.createdAt||0,n:String(v.title||'').slice(0,60),c:normCat(v.category),s:String(storeName(v)||v.source||'Other'),en:v.ended?1:0,x:+v.expiresAt||0,skip:(!v.title||v.sample)?1:0} }
+  function repOutRow(v){ return {t:v.createdAt||0,n:oName(v),g:v.gender||'m'} }
+  function repCache(){ if(!REP.c){ var c=lsGet('tp-rep2',null); REP.c=(c&&c.deals&&c.outs)?c:null } return REP.c }
+  function repPull(name,old,row,full){
+    var q=S.db.collection(name);
+    function all(){ return q.get().then(function(sn){ var m={}; sn.docs.forEach(function(x){ m[x.id]=row(x.data()||{}) }); return m }) }
+    if(full||!old) return all();
+    var max=0; Object.keys(old).forEach(function(id){ if(old[id].t>max) max=old[id].t });
+    return q.where('createdAt','>',max).get().then(function(sn){
+      var m=Object.assign({},old); sn.docs.forEach(function(x){ m[x.id]=row(x.data()||{}) });
+      return q.count().then(function(n){ return n===Object.keys(m).length?m:all() }) });
+  }
+  function repSync(){
     if(REP.busy||!S.live||!S.db) return;
-    REP.busy=true; REP.err=false; renderSeller();
-    var db=S.db;
-    Promise.all([db.collection('deals').get(),db.collection('outfits').get(),db.collection('promos').get(),db.collection('dcount').get()]).then(function(r){
-      var dc={}; r[3].docs.forEach(function(x){dc[x.id]=x.data()||{}});
-      var deals=r[0].docs.map(function(x){var v=x.data()||{};v.id=x.id;return v}).filter(function(v){return v.title&&!v.sample}).map(function(v){var n=dc[v.id]||{};return {t:v.createdAt||0,n:String(v.title).slice(0,60),c:normCat(v.category),s:String(storeName(v)||v.source||'Other'),e:(isEnded(v)||isExpired(v))?1:0,v:+n.v||0,k:+n.c||0}});
-      var outs=r[1].docs.map(function(x){var v=x.data()||{},n=dc['o_'+x.id]||{};return {t:v.createdAt||0,n:oName(v),g:v.gender||'m',v:+n.v||0,k:+n.c||0}});
-      var stores=stMerge(r[2].docs.map(function(x){var v=x.data()||{};v.id=x.id;return v})).map(function(x){var n=dc['s_'+x.id]||{};return {n:String(x.name||'?'),on:x.on!==false?1:0,p:x.pin?1:0,k:+n.c||0}});
-      REP.d={at:Date.now(),deals:deals,outs:outs,stores:stores}; REP.busy=false;
-      try{ lsSet('tp-rep',REP.d) }catch(e){}
+    REP.busy=true; REP.err=false; REP.last=Date.now();
+    var c=repCache(),today=repDay(Date.now()),full=!c||c.day!==today;
+    Promise.all([repPull('deals',c&&c.deals,repDealRow,full),repPull('outfits',c&&c.outs,repOutRow,full)]).then(function(r){
+      REP.c={day:today,at:Date.now(),deals:r[0],outs:r[1]}; REP.busy=false; lsSet('tp-rep2',REP.c);
       if(S.stab==='stats') renderSeller();
     }).catch(function(){ REP.busy=false; REP.err=true; if(S.stab==='stats') renderSeller() });
   }
+  S.repPaint=function(){ if(S.view==='seller'&&S.stab==='stats') renderSeller() };
+  function repData(){
+    var c=repCache(); if(!c) return null;
+    /* deals and outfits the app already has in hand are the newest copy: use them, at no extra reads */
+    (S.deals||[]).concat(S.pinX||[]).forEach(function(v){ if(c.deals[v.id]) c.deals[v.id]=repDealRow(v) });
+    (S.outfits||[]).forEach(function(v){ if(c.outs[v.id]) c.outs[v.id]=repOutRow(v) });
+    var dc=S.dc||{},now=Date.now();
+    return {at:c.at,
+      deals:Object.keys(c.deals).map(function(id){ var x=c.deals[id],n=dc[id]||{}; return {t:x.t,n:x.n,c:x.c,s:x.s,skip:x.skip,e:(x.en||(x.x>0&&x.x<now))?1:0,v:+n.v||0,k:+n.c||0} }).filter(function(x){return !x.skip}),
+      outs:Object.keys(c.outs).map(function(id){ var x=c.outs[id],n=dc['o_'+id]||{}; return {t:x.t,n:x.n,g:x.g,v:+n.v||0,k:+n.c||0} }),
+      stores:(S.stores||[]).map(function(x){ var n=dc['s_'+x.id]||{}; return {n:String(x.name||'?'),on:x.on!==false?1:0,p:x.pin?1:0,k:+n.c||0} })};
+  }
   function fullReport(){
-    if(!REP.d) REP.d=lsGet('tp-rep',null);
-    var d=REP.d,box=h('section',{class:'panel'},h('h3',null,'📦 '+A('ஆப் முழு விவரம்')),
-      h('button',{type:'button',class:'moreb',onclick:repLoad},REP.busy?A('ஏற்றுது…'):d?A('🔄 முழு விவரம் புதுப்பி'):A('📊 முழு விவரம் காட்டு')),
-      h('p',{class:'hint'},d?A('கடைசியா எடுத்தது')+': '+new Date(d.at).toLocaleString('en-IN'):A('தேவைப்படும்போது மட்டும் அழுத்துங்க. ஒவ்வொரு தடவையும் டேட்டா படிக்கும்.')));
-    if(REP.err) box.append(h('p',{class:'hint'},A('படிக்க முடியல. இணையத்தை பார்த்து மறுபடி அழுத்துங்க.')));
+    if(S.live&&S.db){ if(S.dcSub&&!S.dcLive) S.dcSub(true); if(!REP.busy&&Date.now()-REP.last>60000){ REP.last=Date.now(); setTimeout(repSync,0) } }
+    var d=repData(),box=h('section',{class:'panel'},h('h3',null,'📦 '+A('ஆப் முழு விவரம்')),
+      h('p',{class:'hint'},!d?A('ஏற்றுது…'):(!S.dcAll?A('பார்வை, தொடுதல் எண்கள் ஏற்றுது…')+' · ':'')+A('கடைசியா எடுத்தது')+': '+new Date(d.at).toLocaleString('en-IN')));
+    if(REP.err) box.append(h('p',{class:'hint'},A('படிக்க முடியல. இணையத்தை பாருங்க.')),h('button',{type:'button',class:'moreb',onclick:function(){ repSync(); renderSeller() }},A('🔄 மறுபடி')));
     if(!d) return box;
     function tiles(a){ return h('div',{class:'xsgrid'},a.map(function(x){return h('div',{class:'xst'},h('b',null,String(x[0])),h('span',null,A(x[1])))})) }
     function table(head,rows){ return h('div',{style:'overflow-x:auto'},h('table',{class:'xstab'},h('tr',null,head.map(function(x){return h('th',null,x?A(x):'')})),rows.map(function(r){return h('tr',null,r.map(function(c){return h('td',null,String(c))}))}))) }
@@ -5610,7 +5629,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       var ids=(S.deals||[]).map(function(d){return d.id}).filter(function(id){return !S.dcHave[id]}); ids.forEach(function(id){S.dcHave[id]=1});
       for(var i=0;i<ids.length;i+=30){ db.collection('dcount').where('__name__','in',ids.slice(i,i+30)).get().then(function(sn){ var m=Object.assign({},S.dc||{}); sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint() }).catch(function(){}) } }
     S.dcSome=dcSome;
-    function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else if(lsGet('nesam-admdev','0')!=='1') dcSome(); }catch(e){} }
+    function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); var first=!S.dcAll; S.dcAll=true; if(first&&S.repPaint) S.repPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else if(lsGet('nesam-admdev','0')!=='1') dcSome(); }catch(e){} }
     S.dcSub=dcSub; dcSub(false);
     try{ db.collection('reacts').onSnapshot(function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.reacts=m; rxPaint() },function(){}) }catch(e){}
     try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'&&o.kind!=='storeset'}); S.stores=stMerge(all); try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
@@ -5662,7 +5681,7 @@ const db={
     return {
       add:d=>{ucount(0,1);return addDoc(fcol(fs,name),d)},
       doc:id=>({set:d=>{ucount(0,1);return setDoc(fdoc(fs,name,id),d)},update:p=>{ucount(0,1);return updateDoc(fdoc(fs,name,id),p)},delete:()=>{ucount(0,1);return deleteDoc(fdoc(fs,name,id))},get:()=>{ucount(1,0);return getDoc(fdoc(fs,name,id)).then(s=>({exists:s.exists(),data:()=>s.data()}))}}),
-      where:(f,o,v)=>q.where(f,o,v),orderBy:(f,d)=>q.orderBy(f,d),limit:n=>q.limit(n),get:()=>q.get(),onSnapshot:(a,b)=>q.onSnapshot(a,b)
+      where:(f,o,v)=>q.where(f,o,v),orderBy:(f,d)=>q.orderBy(f,d),limit:n=>q.limit(n),get:()=>q.get(),count:()=>q.count(),onSnapshot:(a,b)=>q.onSnapshot(a,b)
     };
   },
   doc(path){
