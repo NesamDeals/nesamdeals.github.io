@@ -2023,7 +2023,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       zh.append(h('div',{class:'zt'},'💰 '+t('zoneT')),h('div',{class:'zrow'},[ZONES[0],ZONES[1],XZONES[0],ZONES[2],ZONES[3],ZONES[4],XZONES[1]].map(function(z){
         var n=base.filter(function(d){return zoneMatch(d,z)}).length;
         return h('button',{class:'zone',type:'button','aria-pressed':S.zone===z.k?'true':'false',style:'--zc:'+z.c,onclick:function(){S.zone=S.zone===z.k?'':z.k;render()}},
-          h('span',{class:'ze'},z.e),h('b',null,zoneLabel(z)),h('small',null,S.hitLimit?'':t('dealsN',{n:n})));
+          h('span',{class:'ze'},z.e),h('b',null,zoneLabel(z)),h('small',null,S.hitLimit||S.loading?'':t('dealsN',{n:n})));
       })));
     }
 
@@ -5484,13 +5484,14 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var SC_KNOWN=['Flipkart','Amazon','Meesho','Ajio','Myntra','boAt','Hamaramall','Wondergifts','Shopsy','Nykaa','Hummel','Tata CLiQ','Swiss Beauty','Neemans','AGEasy','Noise','FirstCry','Zandu','Booking.com','Brillare','Palmolive','Hyugalife','by Naked Fact','Zandu Care','BlackCarrot','Strch','PlayboxTV','Agoda','Akasa Air','realme','Vijay Sales','Oppo','Fastrack'];
   var SC={c:null,at:0,busy:false};
   function scLoad(done){
-    if(!SC.c){ var k=lsGet('tp-sc',null); if(k&&k.c){ SC.c=k.c; SC.at=k.at } }
+    if(!SC.c){ var k=lsGet('tp-sc2',null); if(k&&k.c){ SC.c=k.c; SC.at=k.at } }
     if(SC.busy||!(S.live&&S.db)||(SC.c&&Date.now()-SC.at<216e5)) return;
     SC.busy=true;
     var col=S.db.collection('deals'),c={},names=SC_KNOWN.slice();
     storeList().forEach(function(x){ if(names.indexOf(x.n)<0) names.push(x.n) });
-    Promise.all(names.map(function(n){ return col.where('source','==',n).count().then(function(a){ if(a) { c[n]=a; return } return col.where('storeName','==',n).count().then(function(b){ if(b) c[n]=b }) }) })).then(function(){
-      SC.c=c; SC.at=Date.now(); SC.busy=false; lsSet('tp-sc',{c:c,at:SC.at}); done();
+    Promise.all(names.map(function(n){ return Promise.all([col.where('source','==',n).count(),col.where('source','==','Other').where('storeName','==',n).count()]).then(function(r){ if(r[0]+r[1]) c[n]=r[0]+r[1] }) })).then(function(){ return col.where('ended','==',true).limit(200).get() }).then(function(sn){
+      sn.docs.forEach(function(x){ var d=x.data()||{},n=d.source==='Other'?d.storeName:d.source; if(c[n]>0&&!--c[n]) delete c[n] });
+      SC.c=c; SC.at=Date.now(); SC.busy=false; lsSet('tp-sc2',{c:c,at:SC.at}); done();
     }).catch(function(){ SC.busy=false });
   }
   function openStoreSheet(){
