@@ -2094,7 +2094,10 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var feed=$('feed'); feed.replaceChildren(); feed.className='feed'+(S.vm==='grid'?' vm-grid'+((S.gc>=3&&featOn('col3'))?' g3'+(S.gc===4?' g4':''):''):S.vm==='list'?' vm-list':'');
     var pn=$('pnote'); if(pn){ var showPn=featOn('pnote')&&(isHome||isCats); pn.hidden=!showPn; pn.textContent=showPn?t('pnote'):'' }
     if(S.loading){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
+    var cid=isCats?S.main:(isHome&&S.cat!=='all'?S.cat:'');
+    if(cid&&S.hitLimit) catFetch(cid);
     var list=sortList(customerList());
+    if(!list.length&&cid&&CATX[cid]&&!CATX[cid].done){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
     if(!list.length){
       var m;
       if(isSaved) m=[t('emptySavedT'),t('emptySavedS')];
@@ -5616,6 +5619,17 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(S.deals.length!==n&&!(S.view==='seller'&&S.stab==='new')) render();
     }).catch(function(){S.pinXBusy=false;S.pinX=[]}) }catch(e){S.pinXBusy=false;S.pinX=[]}
   }
+  /* a category can hold deals older than the loaded page: fetch that category once so the inside matches the tile count */
+  var CATX={};
+  function catMerge(){ Object.keys(CATX).forEach(function(k){ CATX[k].list.forEach(function(d){ if(!S.deals.some(function(y){return y.id===d.id})) S.deals.push(d) }) }) }
+  function catFetch(id){
+    if(CATX[id]||!(S.live&&S.db)) return;
+    var c=CATX[id]={list:[],done:false};
+    S.db.collection('deals').where('category','==',id).limit(300).get().then(function(sn){
+      c.list=sn.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)});
+      c.done=true; catMerge(); render();
+    },function(){ delete CATX[id] });
+  }
   function subscribeDeals(){
     if(S.unsub){try{S.unsub()}catch(e){}}
     var slowT=setTimeout(function(){S.slow=true;render()},10000);
@@ -5624,7 +5638,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       S.deals=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}).filter(function(x){return S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)});
       S.hitLimit=snap.size>=S.limit; S.loading=false;S.slow=false; if(!S.loadMs){ try{ S.loadMs=Math.round(performance.now()) }catch(e){} }
       if(!S.topUp&&S.limit<PAGE){ S.topUp=1; setTimeout(function(){ if(S.limit<PAGE){ S.limit=PAGE; subscribeDeals() } },4000) }
-      pinXMerge(); loadPinX();
+      pinXMerge(); catMerge(); loadPinX();
       if(!S.admin&&S.dcSome&&lsGet('nesam-admdev','0')!=='1') S.dcSome();
       if(typeof S.todayN!=='number') loadTodayCount();
       if(!S.ounsub) { try{ subscribeOutfits() }catch(e){} }
