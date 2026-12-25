@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>TruePick</title>
+<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font:700 18px sans-serif;color:#0b2a6b;background:#fff}</style>
+<div id="m">கடை திறக்கிறது…</div>
+<script>
+/* Opens a store inside the app: the move to the store happens on its own (not from the tap), so Android keeps it here instead of switching to the store's app.
+   Only the address the TruePick app itself has just saved is opened, so this page cannot be used to send people elsewhere. */
+(function(){
+  var u='',saved='';
+  try{ u=decodeURIComponent(location.hash.slice(1)); saved=localStorage.getItem('tp-go')||'' }catch(e){}
+  if(u&&u===saved&&/^https?:\/\//i.test(u)) setTimeout(function(){ location.replace(u) },1200);
+  else location.replace('./');
+})();
+</script>
