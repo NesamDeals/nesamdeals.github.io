@@ -427,7 +427,7 @@ a{color:inherit}
 .alsh .x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer}
 .alsh h3{margin:0 0 3px;font-size:16px}.alsh .s{font-size:12.5px;color:var(--muted);margin-bottom:10px}
 .alsh .alg{grid-template-columns:repeat(3,1fr)}
-.alc .alb{display:flex;align-items:center;justify-content:center;margin:6px;height:30px;border-radius:calc(var(--rad,14px)*.6);background:var(--accent);color:var(--accent-ink,#111);font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden}
+.alc .alp{display:block;color:inherit;text-decoration:none}.alc .alb{text-decoration:none;display:flex;align-items:center;justify-content:center;margin:6px;height:30px;border-radius:calc(var(--rad,14px)*.6);background:var(--accent);color:var(--accent-ink,#111);font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden}
 .card{cursor:pointer}
 .btns{display:flex;gap:10px;margin-top:8px}
 .btns button{flex:1;height:48px;border-radius:13px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:var(--card)}
@@ -1566,17 +1566,37 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     return base.replace(/[?#].*$/,'')+'#deal-'+d.id;
   }
   /* share a deal: attach its photo so WhatsApp shows the picture; the text carries the deal link */
+  var SHPIC={};
+  function picBlob(u){
+    function get(x){ return fetch(x).then(function(r){ if(!r.ok) throw 0; return r.blob() }).then(function(b){ if(!b.size||!/^image\//.test(b.type)) throw 0; return b }) }
+    /* some stores' picture servers do not let a web app read the file, so go through a public image proxy then */
+    return get(u).catch(function(){ if(!/^https?:/i.test(u)) throw 0; return get('https://wsrv.nl/?w=1000&output=jpg&url='+encodeURIComponent(u)) });
+  }
+  function sharePicFile(d){
+    if(SHPIC[d.id]) return SHPIC[d.id].p;
+    var src=dealImgs(d)[0]; if(!src) return Promise.reject(0);
+    var o=SHPIC[d.id]={file:null};
+    var pic=(d.th&&d.id!=='__prev')?fullPhotos(d.id).then(function(a){ return (a&&a[0])||src }).catch(function(){ return src }):Promise.resolve(src);
+    o.p=pic.then(picBlob).then(function(b){
+      o.file=new File([b],'truepick-deal.'+(b.type.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:b.type}); return o.file;
+    }).catch(function(e){ delete SHPIC[d.id]; throw e });
+    return o.p;
+  }
   function shareDealPic(d,txt){
     function plain(){ var u='https://wa.me/?text='+encodeURIComponent(txt),w=window.open(u,'_blank'); if(w) w.opener=null; else location.href=u }
-    var src=dealImgs(d)[0];
-    if(!navigator.share||!navigator.canShare||!src){ plain(); return }
-    var pic=(d.th&&d.id!=='__prev')?fullPhotos(d.id).then(function(a){ return (a&&a[0])||src }).catch(function(){ return src }):Promise.resolve(src);
-    pic.then(function(u){ return fetch(u,{cache:'reload'}) }).then(function(r){ if(!r.ok) throw 0; return r.blob() }).then(function(b){
-      var ty=/^image\//.test(b.type)?b.type:'image/jpeg';
-      var f=new File([b],'truepick-deal.'+(ty.split('/')[1]||'jpg').replace('jpeg','jpg'),{type:ty});
-      if(!navigator.canShare({files:[f]})) throw 0;
-      return navigator.share({files:[f],text:txt});
-    }).catch(function(e){ if(e&&e.name==='AbortError') return; plain() });
+    if(!navigator.share||!navigator.canShare||!dealImgs(d)[0]){ plain(); return }
+    function send(f){
+      if(!navigator.canShare({files:[f]})){ plain(); return }
+      navigator.share({files:[f],text:txt}).catch(function(e){
+        if(e&&e.name==='AbortError') return;
+        /* the picture took too long to load for the phone to accept the first tap: it is ready now */
+        if(e&&e.name==='NotAllowedError'){ toast(okl('படம் தயார். பகிர் பட்டனை மறுபடி தட்டுங்க','Photo ready. Tap share once more')); return }
+        plain();
+      });
+    }
+    var o=SHPIC[d.id];
+    if(o&&o.file){ send(o.file); return }
+    sharePicFile(d).then(send).catch(plain);
   }
   function goCat(c,sub){
     S.tab='cats';S.main=normCat(c);S.sub=(sub&&sub!=='Other')?sub:'';S.q='';S.zone='';$('q').value='';
@@ -1775,8 +1795,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     return h('div',{class:'alike'},h('h3',null,'💡 '+(okl('இதுவும் பிடிக்கலாம்','You may also like'))),h('div',{class:'alg'},pick.map(function(d){
       var lk=safeUrl(d.link);
       if(!lk) return h('a',{class:'alc',href:'#deal-'+d.id},h('img',{src:dealImgs(d)[0]||PLACEHOLDER,alt:'',loading:'lazy'}),h('div',null,dTitle(d)),hasPrice(d)?h('b',null,d.newPrice===0?t('free'):inr(d.newPrice)):null);
-      /* also-like tile: whole tile goes straight to the store (counts like "Get this deal") */
-      return h('a',{class:'alc',href:lk,target:'_blank',rel:'noopener noreferrer sponsored nofollow',onclick:function(){ try{ trkClick(d) }catch(e){} }},h('img',{src:dealImgs(d)[0]||PLACEHOLDER,alt:'',loading:'lazy'}),h('div',null,dTitle(d)),hasPrice(d)?h('b',null,d.newPrice===0?t('free'):inr(d.newPrice)):null,h('span',{class:'alb'},ALBUY[S.lang]||ALBUY.en));
+      /* also-like tile: picture and name open the deal page; only the Buy button goes to the store */
+      return h('div',{class:'alc'},h('a',{class:'alp',href:'#deal-'+d.id},h('img',{src:dealImgs(d)[0]||PLACEHOLDER,alt:'',loading:'lazy'}),h('div',null,dTitle(d)),hasPrice(d)?h('b',null,d.newPrice===0?t('free'):inr(d.newPrice)):null),
+        h('a',{class:'alb',href:lk,target:'_blank',rel:'noopener noreferrer sponsored nofollow',onclick:function(){ try{ trkClick(d) }catch(e){} }},ALBUY[S.lang]||ALBUY.en));
     })));
   }
   function alikeList(fd,n){
@@ -1905,7 +1926,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         (S.live&&!d.sample&&d.allowCmt&&featOn('cmt'))?h('button',{class:'cmtb',type:'button','data-cid':d.id,onclick:function(){openComments(d)}},'💬 '+t('cmtT')+' (',h('b',null,String(cmtN(d.id))),')'):null,
         h('div',{class:'actions'},
           ended?h('a',{class:'buy','aria-disabled':'true',href:'#',tabindex:'-1'},t('ended')):buy,
-          h('a',{class:'ico wa',href:'https://wa.me/?text='+encodeURIComponent(shareText),target:'_blank',rel:'noopener noreferrer','aria-label':t('share'),onclick:function(e){trkAdd(['shares']);trkAdd(['s',tk(d.id)]);if(navigator.canShare){e.preventDefault();shareDealPic(d,shareText)}}},svgIcon(P.wa)),
+          h('a',{class:'ico wa',href:'https://wa.me/?text='+encodeURIComponent(shareText),target:'_blank',rel:'noopener noreferrer','aria-label':t('share'),onpointerdown:function(){ if(navigator.canShare) sharePicFile(d).catch(function(){}) },onclick:function(e){trkAdd(['shares']);trkAdd(['s',tk(d.id)]);if(navigator.canShare){e.preventDefault();shareDealPic(d,shareText)}}},svgIcon(P.wa)),
           (function(){
             var b=h('button',{class:'ico',type:'button','aria-pressed':saved?'true':'false','aria-label':saved?t('unsave'):t('save'),onclick:function(){toggleSave(d.id)}});
             var ic=svgIcon(P.heart); if(saved) ic.setAttribute('fill','currentColor'); b.append(ic); return b;
@@ -1986,6 +2007,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         focusEl.append(h('div',{class:'feed'},card(fd)));
         try{ var _fl=safeUrl(fd.link); if(_fl&&!isEnded(fd)&&!fd.sample) focusEl.append(h('div',{class:'stickbuy'},h('div',{class:'sbp'},hasPrice(fd)?(fd.newPrice===0?t('free'):inr(fd.newPrice)):''),h('a',{class:'buy',href:_fl,target:'_blank',rel:'noopener noreferrer sponsored nofollow',onclick:function(){trkClick(fd)}},t('buy')))) }catch(e){}
         try{ if(!fd.sample) svAdd(fd) }catch(e){}
+        try{ if(!fd.sample&&navigator.canShare) sharePicFile(fd).catch(function(){}) }catch(e){}
         try{ var al=alikeEl(fd); if(al) focusEl.append(al) }catch(e){}
       }
       renderFooter(fd?[fd]:[]); return;
@@ -5831,7 +5853,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
   function nsShare(x){
     var u=location.origin+location.pathname+'#nesamstyle', txt=x.title+' · '+inr(x.price)+'\n'+u;
-    if(navigator.share) navigator.share({text:txt}).catch(function(){});
+    var f=null; try{ var bin=atob(x.th.split(',')[1]),arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); f=new File([arr],'nesam-style.jpg',{type:'image/jpeg'}) }catch(e){}
+    if(navigator.share) navigator.share(f&&navigator.canShare&&navigator.canShare({files:[f]})?{files:[f],text:txt}:{text:txt}).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast(nsT('copied')) }).catch(function(){});
     trkAdd(['shares']);
   }
