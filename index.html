@@ -6103,6 +6103,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
           document.body.append(bar);
         }
         var tm=setTimeout(slowBar,15000);
+        /* app opened with the net switched off: as soon as it is switched on, connect again without any tap */
+        window.addEventListener('online',function(){ setTimeout(function(){ if(!window.NESAM) location.reload() },1500) });
         window.addEventListener('nesam-ready',function(){ clearTimeout(tm); if(bar) bar.remove(); try{ sessionStorage.removeItem('tp-retry') }catch(e){} res() },{once:true});
       });
       db=window.NESAM.db; S.hosted=true;
