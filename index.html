@@ -5317,14 +5317,18 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     return S.db.collection('promos').doc(x.set).update({items:items});
   }
   function stSort(a,b){ return ((b.pin?1:0)-(a.pin?1:0))||((b.createdAt||0)-(a.createdAt||0)) }
-  function stLive(){ var n=Date.now(); return (S.stores||[]).filter(function(x){return x.on!==false&&(!x.end||x.end>=n)&&safeUrl(x.link)}).sort(stSort) }
+  /* our own shop is always the first store, even if no store entry was added for it */
+  var ST_OWN={id:'nesamshopping',name:'NesamShopping',link:'https://nesamshopping.com',createdAt:0,get offer(){ return S.lang==='ta'?'NesamShopping ஆஃபர்களை பாருங்க':"See today's offers on NesamShopping" }};
+  function stOwn(x){ return String((x&&x.name)||'').replace(/\s+/g,'').toLowerCase()==='nesamshopping' }
+  function stLive(){ var n=Date.now(),a=(S.stores||[]).filter(function(x){return x.on!==false&&(!x.end||x.end>=n)&&safeUrl(x.link)}).sort(stSort),i=a.findIndex(stOwn);
+    a.unshift(i>=0?a.splice(i,1)[0]:ST_OWN); return a }
   var ST_FAM=['amazon','flipkart','myntra','ajio','meesho','shopsy','jiomart','nykaa','tata cliq','croma','reliance digital','boat','firstcry','lenskart','pharmeasy','tata 1mg','netmeds','bigbasket','mamaearth','bata','puma','adidas','nike','decathlon','pepperfry','makemytrip','goibibo','cleartrip','redbus','bookmyshow','samsung','dell','realme','havells','swiss beauty','mcaffeine'];
   function stFam(x){ var n=String(x.name||'').toLowerCase(); for(var i=0;i<ST_FAM.length;i++){ if(n===ST_FAM[i]||n.indexOf(ST_FAM[i]+' ')===0) return i } return ST_FAM.length }
   function stColor(n){ return STC[n]||(n==='boAt'?'#C8102E':'#5B6385') }
   var ST_DOM={'flipkart':'flipkart.com','amazon':'amazon.in','myntra':'myntra.com','ajio':'ajio.com','meesho':'meesho.com','shopsy':'shopsy.in','boat':'boat-lifestyle.com','nykaa':'nykaa.com','tata cliq':'tatacliq.com','croma':'croma.com','jiomart':'jiomart.com','traveloka':'traveloka.com','hamaramall':'hamaramall.com','swiss beauty':'swissbeauty.in','neemans':'neemans.com','ageasy':'ageasy.com','noise':'gonoise.com','firstcry':'firstcry.com','zandu':'zanducare.com','zandu care':'zanducare.com','booking.com':'booking.com','palmolive':'palmolive.co.in','hyugalife':'hyugalife.com','agoda':'agoda.com','akasa air':'akasaair.com','realme':'realme.com','vijay sales':'vijaysales.com','oppo':'oppo.com','fastrack':'fastrack.in','hummel':'hummel.net'};
   /* logo: the one the admin uploaded, else the store's own site icon, else the first letter */
   function stLogo(x){
-    var n=String(x.name||'?'),up=/^(data:image\/(png|jpe?g|webp);base64,|https:\/\/(img1|www)\.paisawapas\.com\/)/.test(x.logo||'')?x.logo:'',d=ST_DOM[n.toLowerCase()],src=up||(d?'https://www.google.com/s2/favicons?domain='+d+'&sz=128':'');
+    var n=String(x.name||'?'),up=/^(data:image\/(png|jpe?g|webp);base64,|https:\/\/(img1|www)\.paisawapas\.com\/)/.test(x.logo||'')?x.logo:'',d=ST_DOM[n.toLowerCase()],src=stOwn(x)?'nesam-icon.png':up||(d?'https://www.google.com/s2/favicons?domain='+d+'&sz=128':'');
     var box=h('i',{style:'background:'+stColor(n)},n.charAt(0).toUpperCase());
     if(src){ var im=h('img',{alt:n,referrerpolicy:'no-referrer'}); im.addEventListener('load',function(){ box.replaceChildren(im); box.style.background='#fff'; box.classList.add('haslogo') }); im.src=src }
     return box;
@@ -5363,9 +5367,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('a',{href:safeUrl(x.link),target:'_blank',rel:'noopener noreferrer',onclick:function(e){ dcInc('s_'+x.id,'c'); goStore(e,safeUrl(x.link)) }},okl('கடைக்கு போ →','Visit →')));
     }
     function fill(){
-      var q=String(S.stQ||'').trim().toLowerCase(),r=all.slice().sort(function(a,b){ return ((b.pin?1:0)-(a.pin?1:0))||(stFam(a)-stFam(b))||stSort(a,b) });
+      var q=String(S.stQ||'').trim().toLowerCase(),r=all.slice().sort(function(a,b){ return (stOwn(b)-stOwn(a))||((b.pin?1:0)-(a.pin?1:0))||(stFam(a)-stFam(b))||stSort(a,b) });
       if(az){
-        r=all.filter(function(x){ return q?String(x.name).toLowerCase().indexOf(q)>=0:(!S.stL||key(x)===S.stL) }).sort(function(a,b){ return String(a.name).localeCompare(String(b.name)) });
+        r=all.filter(function(x){ return q?String(x.name).toLowerCase().indexOf(q)>=0:(!S.stL||key(x)===S.stL) }).sort(function(a,b){ return (stOwn(b)-stOwn(a))||String(a.name).localeCompare(String(b.name)) });
         grid.replaceChildren.apply(grid,'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['0-9']).map(function(l){
           var n=all.filter(function(x){return key(x)===l}).length;
           return h('button',{type:'button',class:n?'':'none','aria-pressed':S.stL===l?'true':'false',onclick:function(){ S.stL=S.stL===l?'':l; S.stQ=''; inp.value=''; fill() }},h('b',null,l),h('small',null,String(n))) }));
@@ -5505,7 +5509,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(SC.c) L=Object.keys(SC.c).map(function(n){return {n:n,c:SC.c[n]}}).sort(function(a,b){return b.c-a.c});
       else { L=storeList().map(function(x){return {n:x.n,c:0}}); SC_KNOWN.slice(0,12).forEach(function(n){ if(!L.some(function(y){return y.n===n})) L.push({n:n,c:0}) }) }
       function row(n,c){ var on=S.store===n,ic=n?stLogo(stLive().filter(function(x){return String(x.name).toLowerCase()===n.toLowerCase()})[0]||{name:n}):h('i',{style:'background:#5B6385'},'★'); return h('button',{class:'sfrow',type:'button','aria-pressed':on?'true':'false',onclick:function(){pick(n)}},ic,h('b',null,n||okl('எல்லா கடைகளும்','All stores')),h('span',null,c?okl('{n} டீல்ஸ்','{n} deals').split('{n}').join(c):''),on?h('em',null,'✓'):null) }
-      var tot=L.reduce(function(a,x){return a+x.c},0);
+      var tot=L.reduce(function(a,x){return a+x.c},0),mi=L.findIndex(function(x){return stOwn({name:x.n})});
+      L.unshift(mi>=0?L.splice(mi,1)[0]:{n:'NesamShopping',c:0});
       box.replaceChildren(h('button',{class:'dx',type:'button','aria-label':'Close',onclick:closeSh},'×'),h('h3',null,okl('எந்த கடை டீல்ஸ் பாக்கணும்?','Show deals from')),
         h('div',{class:'sfl'},[row('',tot)].concat(L.map(function(x){return row(x.n,x.c)}))));
     }
