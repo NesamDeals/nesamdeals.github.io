@@ -1968,7 +1968,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       b.append(au?h('a',{class:'ann',href:au,target:'_blank',rel:'noopener noreferrer'},'📢 '+txt+' →'):h('div',{class:'ann'},'📢 '+txt));
     }
 
-    if(S.tab==='home'&&!S.focus){ try{ var svl=svLine(); if(svl) b.append(svl) }catch(e){} }
+    if(S.tab==='home'&&!S.focus){ try{ var svl=svLine(); if(svl) b.append(svl) }catch(e){} try{ var nsb=nsBanner(); if(nsb) b.append(nsb) }catch(e){} }
     var focusEl=$('focus'),browse=$('browse'),nav=$('nav');
     if(S.focus){
       browse.hidden=true; nav.hidden=true; focusEl.hidden=false; focusEl.replaceChildren();
@@ -2751,7 +2751,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         S.hosted&&h('button',{type:'button',style:'background:#fff',onclick:function(){window.NESAM.signOut()}},A('வெளியேறு')))));
     var SUB=['pend','promo','cmt','fest','set'],isSub=SUB.indexOf(S.stab)>=0;
     if(S.stab==='dash') root.append(sellerDash());
-    else if(S.stab==='new'){ root.append(newTabs()); root.append(S.nf==='store'?storeAdmin():S.nf==='outfit'?outfitAdmin():sellerForm()) }
+    else if(S.stab==='new'){ root.append(newTabs()); root.append(S.nf==='ns'?nsAdmin():S.nf==='store'?storeAdmin():S.nf==='outfit'?outfitAdmin():sellerForm()) }
     else if(S.stab==='list') root.append(sellerList());
     else if(S.stab==='stats') root.append(sellerStats());
     else if(S.stab==='more') root.append(sellerMore());
@@ -3032,7 +3032,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function ofBlank(){ return {id:'',title:'',gender:'m',img:'',items:[ofItem()],createdAt:0,busy:false,err:'',ok:''} }
   function ofNextTitle(g){ var mx=0; S.outfits.forEach(function(o){ if(o.gender!==g) return; var m=/Look (\d+)/.exec(String(o.title||'')); if(m) mx=Math.max(mx,parseInt(m[1],10)) }); return (OGE[g]||"Men's")+' Look '+(mx+1) }
   function newTabs(){
-    return h('div',{class:'nft'},[['deal','🏷️ '+A('டீல்')],['outfit','👗 '+A('அவுட்ஃபிட்')],['store','🏬 '+A('கடை')]].map(function(o){ return h('button',{type:'button','aria-pressed':S.nf===o[0]?'true':'false',onclick:function(){ if(S.nf===o[0]) return; S.nf=o[0]; if(o[0]==='store'&&S.dcSub) S.dcSub(true); renderSeller() }},o[1]) }));
+    return h('div',{class:'nft'},[['deal','🏷️ '+A('டீல்')],['outfit','👗 '+A('அவுட்ஃபிட்')],['store','🏬 '+A('கடை')],['ns','⌚ Style']].map(function(o){ return h('button',{type:'button','aria-pressed':S.nf===o[0]?'true':'false',onclick:function(){ if(S.nf===o[0]) return; S.nf=o[0]; if(o[0]==='store'&&S.dcSub) S.dcSub(true); renderSeller() }},o[1]) }));
   }
   async function ofFill(i){
     var it=OF.items[i]; if(!it||it.busy) return;
@@ -3843,7 +3843,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var PRIV={map:{},hs:{},hsReady:false,un:null,err:false,sort:'new'};
   function privInit(){
     if(PRIV.un||!S.live) return;
-    try{ PRIV.un=S.db.collection('dealpriv').onSnapshot(function(sn){ PRIV.err=false; var m={},hs={}; sn.docs.forEach(function(x){ var o=x.data()||{}; if(x.id.indexOf('h_')===0){ hs[x.id.slice(2)]=o; return } if(typeof o.comm==='number') m[x.id]=o.comm }); PRIV.map=m; PRIV.hs=hs; PRIV.hsReady=true; try{dupBackfill()}catch(e){} if(S.stab==='list'||S.stab==='deals') { try{renderSeller()}catch(e){} } },function(){ PRIV.err=true }) }catch(e){ PRIV.err=true }
+    try{ PRIV.un=S.db.collection('dealpriv').onSnapshot(function(sn){ PRIV.err=false; var m={},hs={},ns={}; sn.docs.forEach(function(x){ var o=x.data()||{}; if(x.id.indexOf('h_')===0){ hs[x.id.slice(2)]=o; return } if(x.id.indexOf('ns_')===0){ ns[x.id.slice(3)]=o.o; return } if(typeof o.comm==='number') m[x.id]=o.comm }); PRIV.map=m; PRIV.hs=hs; PRIV.ns=ns; try{ if(S.stab==='new'&&S.nf==='ns') nsListPaint() }catch(e){} PRIV.hsReady=true; try{dupBackfill()}catch(e){} if(S.stab==='list'||S.stab==='deals') { try{renderSeller()}catch(e){} } },function(){ PRIV.err=true }) }catch(e){ PRIV.err=true }
   }
   function pkRank(comm,pick){ var c=parseFloat(comm); if(isFinite(c)&&c>0) return c>=15?5:c>=10?4:c>=6?3:2; return pick?1:0 }
   function privSave(id,val){
@@ -5533,7 +5533,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var seller=S.view==='seller'&&S.admin;
     $('shop').hidden=seller; $('seller').hidden=!seller; $('nav').hidden=seller||!!S.focus;
     if(seller) renderSeller(); else renderShop();
-    updateBell(); trkObserve(); updateGame(); try{paintStoreBtn()}catch(e){}
+    updateBell(); trkObserve(); updateGame(); try{paintStoreBtn()}catch(e){} try{nsPaint()}catch(e){}
     /* new-deal popup removed */
   }
   var INIT_DEAL=(function(){ var x=(location.hash||'').replace(/^#/,''); return /^deal-/.test(x)?x.slice(5):'' })();
@@ -5789,6 +5789,186 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       clearTimeout(slowT); S.loading=false;S.slow=false;S.deals=[];render();toast(t('failed'));
     });
   }
+  /* ===== Nesam Style: our own brand-free watches and sunglasses, ordered on WhatsApp ===== */
+  var NSKEYS=['all','watch','glass','list','grid','order','gift','plain','off','share','save','empty','want','banner','copied','photos'];
+  var NSL={
+    ta:['எல்லாம்','வாட்ச்','கண்ணாடி','லிஸ்ட்','கிரிட்','WhatsApp-ல் ஆர்டர்','கிஃப்ட் பாக்ஸ் +₹150','சாதா பாக்ஸ் இலவசம்','தள்ளுபடி','பகிர்','சேமி','இன்னும் பொருள் இல்லை','வேண்டும்','வாட்ச் & கண்ணாடி','லிங்க் காப்பி ஆச்சு','படம்'],
+    en:['All','Watches','Glasses','List','Grid','Order on WhatsApp','Gift box +₹150','Free plain box','OFF','Share','Save','No items yet','I want to order','Watches & sunglasses','Link copied','Photos'],
+    hi:['सभी','घड़ियाँ','चश्मे','लिस्ट','ग्रिड','WhatsApp पर ऑर्डर','गिफ्ट बॉक्स +₹150','सादा बॉक्स मुफ़्त','छूट','शेयर','सेव','अभी कोई सामान नहीं','चाहिए','घड़ियाँ और चश्मे','लिंक कॉपी हुआ','फ़ोटो'],
+    te:['అన్నీ','వాచీలు','కళ్ళద్దాలు','లిస్ట్','గ్రిడ్','WhatsApp లో ఆర్డర్','గిఫ్ట్ బాక్స్ +₹150','సాధారణ బాక్స్ ఉచితం','తగ్గింపు','షేర్','సేవ్','ఇంకా వస్తువులు లేవు','కావాలి','వాచీలు & కళ్ళద్దాలు','లింక్ కాపీ అయింది','ఫోటోలు'],
+    kn:['ಎಲ್ಲಾ','ವಾಚ್‌ಗಳು','ಕನ್ನಡಕಗಳು','ಲಿಸ್ಟ್','ಗ್ರಿಡ್','WhatsApp ನಲ್ಲಿ ಆರ್ಡರ್','ಗಿಫ್ಟ್ ಬಾಕ್ಸ್ +₹150','ಸಾದಾ ಬಾಕ್ಸ್ ಉಚಿತ','ರಿಯಾಯಿತಿ','ಹಂಚಿ','ಉಳಿಸಿ','ಇನ್ನೂ ವಸ್ತುಗಳಿಲ್ಲ','ಬೇಕು','ವಾಚ್ & ಕನ್ನಡಕ','ಲಿಂಕ್ ಕಾಪಿ ಆಯಿತು','ಫೋಟೋಗಳು'],
+    ml:['എല്ലാം','വാച്ചുകൾ','കണ്ണടകൾ','ലിസ്റ്റ്','ഗ്രിഡ്','WhatsApp-ൽ ഓർഡർ','ഗിഫ്റ്റ് ബോക്സ് +₹150','സാധാരണ ബോക്സ് സൗജന്യം','കിഴിവ്','ഷെയർ','സേവ്','ഇതുവരെ സാധനങ്ങളില്ല','വേണം','വാച്ചും കണ്ണടയും','ലിങ്ക് കോപ്പി ചെയ്തു','ഫോട്ടോകൾ'],
+    mr:['सर्व','घड्याळे','चष्मे','लिस्ट','ग्रिड','WhatsApp वर ऑर्डर','गिफ्ट बॉक्स +₹150','साधा बॉक्स मोफत','सूट','शेअर','सेव्ह','अजून वस्तू नाहीत','हवे आहे','घड्याळे आणि चष्मे','लिंक कॉपी झाली','फोटो'],
+    bn:['সব','ঘড়ি','চশমা','লিস্ট','গ্রিড','WhatsApp-এ অর্ডার','গিফট বক্স +₹150','সাধারণ বক্স ফ্রি','ছাড়','শেয়ার','সেভ','এখনও কোনো পণ্য নেই','চাই','ঘড়ি ও চশমা','লিঙ্ক কপি হয়েছে','ছবি'],
+    gu:['બધું','ઘડિયાળ','ચશ્મા','લિસ્ટ','ગ્રિડ','WhatsApp પર ઑર્ડર','ગિફ્ટ બોક્સ +₹150','સાદું બોક્સ મફત','છૂટ','શેર','સેવ','હજી કોઈ વસ્તુ નથી','જોઈએ છે','ઘડિયાળ અને ચશ્મા','લિંક કોપી થઈ','ફોટા'],
+    pa:['ਸਭ','ਘੜੀਆਂ','ਐਨਕਾਂ','ਲਿਸਟ','ਗਰਿੱਡ','WhatsApp \'ਤੇ ਆਰਡਰ','ਗਿਫ਼ਟ ਬਾਕਸ +₹150','ਸਾਦਾ ਬਾਕਸ ਮੁਫ਼ਤ','ਛੂਟ','ਸਾਂਝਾ','ਸੇਵ','ਹਾਲੇ ਕੋਈ ਚੀਜ਼ ਨਹੀਂ','ਚਾਹੀਦਾ ਹੈ','ਘੜੀਆਂ ਤੇ ਐਨਕਾਂ','ਲਿੰਕ ਕਾਪੀ ਹੋਇਆ','ਫ਼ੋਟੋਆਂ'],
+    or:['ସବୁ','ଘଣ୍ଟା','ଚଷମା','ଲିଷ୍ଟ','ଗ୍ରିଡ୍','WhatsApp ରେ ଅର୍ଡର','ଗିଫ୍ଟ ବକ୍ସ +₹150','ସାଧା ବକ୍ସ ମାଗଣା','ରିହାତି','ସେୟାର','ସେଭ୍','ଏପର୍ଯ୍ୟନ୍ତ ଜିନିଷ ନାହିଁ','ଦରକାର','ଘଣ୍ଟା ଓ ଚଷମା','ଲିଙ୍କ କପି ହେଲା','ଫଟୋ'],
+    as:['সকলো','ঘড়ী','চছমা','লিষ্ট','গ্ৰীড','WhatsApp ত অৰ্ডাৰ','গিফ্ট বাকচ +₹150','সাধাৰণ বাকচ বিনামূলীয়া','ৰেহাই','শ্বেয়াৰ','ছেভ','এতিয়াও কোনো সামগ্ৰী নাই','লাগে','ঘড়ী আৰু চছমা','লিংক কপি হ\'ল','ফটো'],
+    ur:['سب','گھڑیاں','چشمے','لسٹ','گرڈ','WhatsApp پر آرڈر','گفٹ باکس +₹150','سادہ باکس مفت','رعایت','شیئر','محفوظ','ابھی کوئی چیز نہیں','چاہیے','گھڑیاں اور چشمے','لنک کاپی ہو گیا','تصاویر'],
+    ne:['सबै','घडी','चस्मा','लिस्ट','ग्रिड','WhatsApp मा अर्डर','गिफ्ट बक्स +₹150','सादा बक्स निःशुल्क','छुट','सेयर','सेभ','अहिलेसम्म सामान छैन','चाहियो','घडी र चस्मा','लिंक कपी भयो','फोटो']
+  };
+  function nsT(k){ var i=NSKEYS.indexOf(k); if(S.lang==='tl') return tlit(NSL.ta[i]); return (NSL[S.lang]||NSL.en)[i] }
+  var NS={f:'all',open:''};
+  /* brand-free only: our own shop rule */
+  var NS_BRANDS=/(casio|g[\s-]*shock|diesel|phill?ip+[\s-]*plein|\bplein\b|rolex|fossil|\btitan\b|fastrack|sonata|timex|ray[\s-]*ban|gucci|armani|omega|tissot|seiko|citizen|hublot|cartier|versace|prada|oakley|tommy|hugo[\s-]*boss|michael[\s-]*kors|tag[\s-]*heuer|patek|audemars|carrera|first[\s-]*copy|master[\s-]*copy|\b7a\b|original[\s-]*box|brand[\s-]*box)/i;
+  function nsSell(o){ return o+(o<=1000?400:700) }
+  function nsItems(all){ return (all||[]).slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}) }
+  function nsLive(){ return (S.ns||[]).filter(function(x){return x.show!==false}) }
+  function nsWa(){ return phDigits((S.nsconf&&S.nsconf.wa)||'') }
+  function nsSaved(){ var a=lsGet('nesam-nss',[]); return Array.isArray(a)?a:[] }
+  function nsBanner(){
+    if(!nsLive().length) return null;
+    return h('a',{class:'ann',href:'#nesamstyle'},'⌚ Nesam Style · '+nsT('banner')+' →');
+  }
+  function nsWaLink(x,gift){
+    var total=x.price+(gift?150:0);
+    var msg='Nesam Style\n'+x.title+'\n'+inr(total)+(gift?' ('+nsT('gift')+')':'')+'\n'+nsT('want')+'\n['+String(x.id).slice(0,6)+']';
+    return 'https://wa.me/'+nsWa()+'?text='+encodeURIComponent(msg);
+  }
+  function nsPhotos(x){
+    var go=function(a){ openLightbox(a&&a.length?a:[x.th],0,x.title); var l=document.querySelector('body>.lb'); if(l) l.style.zIndex=97 };
+    S.db.collection('dealimgs').doc(x.id).get().then(function(sn){ var d=sn&&sn.exists?sn.data():null; go(d&&Array.isArray(d.imgs)?d.imgs.filter(safeImg):null) }).catch(function(){ go(null) });
+  }
+  function nsShare(x){
+    var u=location.origin+location.pathname+'#nesamstyle', txt=x.title+' · '+inr(x.price)+'\n'+u;
+    if(navigator.share) navigator.share({text:txt}).catch(function(){});
+    else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast(nsT('copied')) }).catch(function(){});
+    trkAdd(['shares']);
+  }
+  function nsCard(x,list){
+    var gift=false;
+    var img=h('img',{src:safeImg(x.th)||PLACEHOLDER,alt:x.title,loading:'lazy',style:'width:100%;aspect-ratio:1/1;object-fit:contain;background:#fff;border-radius:10px;display:block'});
+    var pic=h('button',{type:'button','aria-label':x.title,style:'border:0;background:none;padding:0;position:relative;cursor:pointer;'+(list?'width:118px;flex:none;align-self:flex-start':'width:100%'),onclick:function(){nsPhotos(x)}},img,
+      (x.n>1)?h('span',{style:'position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;font-size:12px;padding:0 6px'},x.n+' '+nsT('photos')):null);
+    var sv=nsSaved().indexOf(x.id)>=0;
+    var svb=h('button',{type:'button','aria-label':nsT('save'),'aria-pressed':sv?'true':'false',style:'flex:1;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:6px',onclick:function(){ var a=nsSaved(),i=a.indexOf(x.id); if(i<0) a.push(x.id); else a.splice(i,1); lsSet('nesam-nss',a); nsPaint(true) }},sv?'❤️':'🤍');
+    var order=nsWa()?h('a',{href:nsWaLink(x,false),target:'_blank',rel:'noopener noreferrer',style:'display:block;text-align:center;background:#128C4B;color:#fff;text-decoration:none;border-radius:10px;padding:9px 4px;font-weight:700;font-size:14px',onclick:function(e){ e.currentTarget.href=nsWaLink(x,gift); trkAdd(['clicks']); trkAdd(['cs',tk('Nesam Style')]); trkFlush() }},nsT('order')):null;
+    var price=h('b',{style:'font-size:20px'},inr(x.price));
+    var cb=x.box===false?null:h('input',{type:'checkbox'}); if(cb) cb.addEventListener('change',function(){ gift=cb.checked; price.textContent=inr(x.price+(gift?150:0)) });
+    var off=(x.mrp>x.price)?Math.round((x.mrp-x.price)*100/x.mrp):0;
+    var info=h('div',{style:'flex:1;min-width:0;display:flex;flex-direction:column;gap:4px'},
+      h('div',{style:'font-weight:700;line-height:1.3'},x.title),
+      x.desc?h('div',{style:'font-size:13px;color:var(--muted);white-space:pre-line;'+(list?'':'display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden')},x.desc):null,
+      h('div',null,price,off?h('s',{style:'margin-left:6px;color:var(--muted);font-size:13px'},inr(x.mrp)):null,off?h('span',{style:'margin-left:6px;color:var(--hot);font-weight:700;font-size:13px'},off+'% '+nsT('off')):null),
+      cb?h('div',{style:'font-size:12px;color:var(--save)'},nsT('plain')):null,
+      cb?h('label',{style:'font-size:12px;display:flex;gap:5px;align-items:center'},cb,nsT('gift')):null,
+      h('div',{style:'display:flex;gap:6px;margin-top:auto'},svb,h('button',{type:'button','aria-label':nsT('share'),style:'flex:1;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:6px',onclick:function(){nsShare(x)}},'↗️')),
+      order);
+    return h('div',{style:'background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow);display:flex;gap:8px;flex-direction:'+(list?'row':'column')},pic,info);
+  }
+  var NSSIG='';
+  function nsPaint(force){
+    var on=location.hash==='#nesamstyle'&&S.view!=='seller', ov=$('nsov');
+    if(!on){ if(ov){ ov.remove(); NSSIG='' } return }
+    var list=lsGet('nesam-nsv','grid')==='list', items=nsLive().filter(function(x){return NS.f==='all'||x.type===NS.f});
+    var sig=[S.lang,list,NS.f,nsWa(),S.nsReady,JSON.stringify(items.map(function(x){return [x.id,x.title,x.price,x.mrp,x.desc,x.n,x.box]}))].join('|');
+    if(ov&&!force&&sig===NSSIG) return; NSSIG=sig;
+    var y=ov?ov.scrollTop:0;
+    if(!ov){ ov=h('div',{id:'nsov',style:'position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;overscroll-behavior:contain'}); document.body.append(ov) }
+    function chip(label,pressed,fn){ return h('button',{type:'button','aria-pressed':pressed?'true':'false',style:'border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:700;background:'+(pressed?'var(--accent);color:var(--accent-ink)':'var(--card)'),onclick:fn},label) }
+    ov.replaceChildren(
+      h('div',{style:'position:sticky;top:0;z-index:1;background:var(--hdr);color:var(--hdr-ink);padding:12px;display:flex;align-items:center;gap:12px'},
+        h('button',{type:'button','aria-label':'Back',style:'border:0;background:none;color:inherit;font-size:24px;line-height:1;padding:2px 6px',onclick:function(){ if(history.length>1) history.back(); else location.hash='home' }},'←'),
+        h('div',null,h('div',{style:'font-weight:800;font-size:20px'},'Nesam Style'),h('div',{style:'font-size:12px;opacity:.85'},nsT('banner')))),
+      h('div',{style:'max-width:760px;margin:0 auto;padding:10px'},
+        h('div',{style:'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'},
+          [['all','all'],['watch','watch'],['glass','glass']].map(function(o){ return chip(nsT(o[1]),NS.f===o[0],function(){ NS.f=o[0]; nsPaint(true) }) }),
+          chip(list?'▦ '+nsT('grid'):'☰ '+nsT('list'),false,function(){ lsSet('nesam-nsv',list?'grid':'list'); nsPaint(true) })),
+        items.length?h('div',{style:'display:grid;gap:10px;grid-template-columns:'+(list?'minmax(0,1fr)':'repeat(auto-fill,minmax(150px,1fr))')},items.map(function(x){return nsCard(x,list)}))
+          :h('p',{style:'text-align:center;color:var(--muted)'},S.nsReady?nsT('empty'):'…')));
+    ov.scrollTop=y;
+  }
+  /* ---- admin ---- */
+  var NSF=null;
+  function nsBlank(){ return {id:null,createdAt:null,type:'watch',title:'',desc:'',orig:'',mrp:'',price:'',box:true,photos:[],free:false,err:'',ok:'',busy:false} }
+  function nsFail(f,m){ f.busy=false; f.err=m; renderSeller() }
+  async function nsSaveItem(){
+    var f=NSF; if(f.busy) return;
+    var title=f.title.trim(), o=parseFloat(f.orig), p=parseFloat(f.price), m=parseFloat(f.mrp);
+    f.err=''; f.ok='';
+    if(!title) return nsFail(f,'Title போடுங்க.');
+    if(NS_BRANDS.test(title+' '+f.desc)) return nsFail(f,'Nesam Style-ல் brand பொருள் / copy வார்த்தை போட முடியாது. Brand பெயர், logo இல்லாத பொருள் மட்டும்.');
+    if(!(o>0)) return nsFail(f,'Original விலை போடுங்க.');
+    if(!(p>0)) return nsFail(f,'Admin விலை போடுங்க.');
+    if(!f.photos.length) return nsFail(f,'குறைஞ்சது 1 படம் சேருங்க.');
+    if(!f.free) return nsFail(f,'"Brand இல்லாத பொருள்" என்ற கட்டத்தை டிக் பண்ணுங்க.');
+    if(!S.live) return nsFail(f,'இப்போ சேமிக்க முடியாது.');
+    f.busy=true; renderSeller();
+    try{
+      var imgs=f.photos.slice(0,20), dim=1000, q=.76;
+      while(imgs.join('').length>900000&&dim>360){ dim=Math.round(dim*.85); q=Math.max(.55,q-.04); var next=[]; for(var i=0;i<imgs.length;i++) next.push(await encode(imgs[i],dim,q)); imgs=next }
+      var th=await encode(imgs[0],420,.7);
+      var data={kind:'nsitem',on:false,show:f.show!==false,type:f.type,title:title.slice(0,120),desc:f.desc.trim().slice(0,1500),price:p,mrp:(m>p?m:0),box:!!f.box,th:th,n:imgs.length,createdAt:f.createdAt||Date.now()};
+      var id=f.id;
+      if(!id){ id=(await S.db.collection('promos').add(data)).id } 
+      await S.db.collection('dealimgs').doc(id).set({imgs:imgs,at:Date.now()});
+      if(f.id) await S.db.collection('promos').doc(id).set(data);
+      await S.db.collection('dealpriv').doc('ns_'+id).set({o:o});
+      NSF=nsBlank(); NSF.ok='Nesam Style-ல் சேமிச்சாச்சு ✔';
+    }catch(e){ f.busy=false; f.err='சேமிக்க முடியல. இணைப்பை சரிபார்த்து மறுபடி முயற்சி பண்ணுங்க.' }
+    renderSeller(); window.scrollTo(0,0);
+  }
+  function nsAdmin(){
+    if(!NSF) NSF=nsBlank(); var f=NSF; privInit();
+    function fld(label,el){ return h('div',{class:'fld'},h('span',{class:'lbl'},label),el) }
+    function inp(key,type){ var i=h('input',{type:type,value:f[key],'aria-label':key}); i.addEventListener('input',function(){f[key]=i.value}); return i }
+    var wa=h('input',{type:'tel',value:(S.nsconf&&S.nsconf.wa)||'',placeholder:'98xxxxxxxx','aria-label':'WhatsApp'});
+    var waBox=h('div',{class:'panel'},fld('ஆர்டர் வர வேண்டிய WhatsApp எண்',wa),h('button',{type:'button',onclick:function(){
+      var d=phDigits(wa.value); if(!d){ toast('சரியான எண் போடுங்க.'); return }
+      S.db.collection('promos').doc('nsconf').set({kind:'nsconf',on:false,wa:d}).then(function(){ toast('✔') }).catch(function(){ toast('சேமிக்க முடியல.') }) }},'எண்ணை சேமி'),
+      nsWa()?null:h('p',{class:'hint'},'எண் சேமிக்கிற வரை வாடிக்கையாளருக்கு Order பட்டன் தெரியாது.'));
+    var type=h('select',{'aria-label':'type'},h('option',{value:'watch'},'⌚ வாட்ச்'),h('option',{value:'glass'},'🕶️ கண்ணாடி')); type.value=f.type; type.addEventListener('change',function(){f.type=type.value});
+    var desc=h('textarea',{rows:5,'aria-label':'description'}); desc.value=f.desc; desc.addEventListener('input',function(){f.desc=desc.value});
+    var price=inp('price','number'), orig=inp('orig','number'), mrp=inp('mrp','number'), profit=h('p',{class:'hint','aria-live':'polite'});
+    function paintP(){ var o=parseFloat(f.orig),p=parseFloat(f.price); profit.textContent=(o>0&&p>0)?'லாபம் '+inr(p-o)+(f.box?' · கிஃப்ட் பாக்ஸ் எடுத்தா +₹50':''):'' }
+    orig.addEventListener('input',function(){ var o=parseFloat(f.orig); f.price=o>0?String(nsSell(o)):''; price.value=f.price; paintP() });
+    price.addEventListener('input',paintP); paintP();
+    var files=h('input',{type:'file',accept:'image/*',multiple:true,'aria-label':'photos'});
+    files.addEventListener('change',async function(){
+      var list=Array.from(files.files||[]).slice(0,20-f.photos.length);
+      for(var i=0;i<list.length;i++){ try{ f.photos.push(await encode(await readFile(list[i]),1000,.76)) }catch(e){ f.err='ஒரு படத்தை படிக்க முடியல.' } }
+      renderSeller();
+    });
+    var thumbs=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},f.photos.map(function(u,i){ return h('button',{type:'button','aria-label':'remove photo '+(i+1),style:'padding:0;border:1px solid var(--line);position:relative;background:#fff',onclick:function(){ f.photos.splice(i,1); renderSeller() }},h('img',{src:u,alt:'',style:'width:64px;height:64px;object-fit:cover;display:block'}),h('span',{style:'position:absolute;top:0;right:3px;color:#c00;font-weight:800'},'×')) }));
+    var box=h('input',{type:'checkbox'}); box.checked=f.box; box.addEventListener('change',function(){f.box=box.checked; paintP()});
+    var free=h('input',{type:'checkbox'}); free.checked=f.free; free.addEventListener('change',function(){f.free=free.checked});
+    var form=h('div',{class:'panel'},
+      h('h3',null,f.id?'✏️ Nesam Style பொருள் திருத்து':'➕ Nesam Style புது பொருள்'),
+      f.err?h('p',{role:'alert',style:'color:var(--hot);font-weight:700'},f.err):null,
+      f.ok?h('p',{style:'color:var(--save);font-weight:700'},f.ok):null,
+      fld('வகை',type),fld('Title',inp('title','text')),fld('Description',desc),
+      fld('MRP ₹ (அவங்க கொடுத்தா மட்டும்)',mrp),fld('Original விலை ₹ (உங்களுக்கு மட்டும்)',orig),fld('Admin விலை ₹ (வாடிக்கையாளர் பார்ப்பது)',price),profit,
+      fld('படங்கள் ('+f.photos.length+'/20)',files),thumbs,
+      h('label',{style:'display:flex;gap:8px;align-items:center;margin:8px 0'},box,'கிஃப்ட் பாக்ஸ் +₹150 வசதி (சாதா பாக்ஸ் இலவசம்)'),
+      h('label',{style:'display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:700'},free,'இது brand பெயர், logo இல்லாத பொருள்'),
+      h('button',{type:'button',style:'background:var(--accent);color:var(--accent-ink);font-weight:800;width:100%;padding:12px',onclick:nsSaveItem},f.busy?'சேமிக்குது…':f.id?'மாற்றத்தை சேமி':'Nesam Style-ல் போடு'),
+      f.id?h('button',{type:'button',onclick:function(){ NSF=nsBlank(); renderSeller() }},'ரத்து'):null);
+    var listBox=h('div',{id:'nslist'});
+    var root=h('div',null,waBox,form,h('button',{type:'button',onclick:function(){ location.hash='nesamstyle' }},'👁 வாடிக்கையாளர் பார்க்கும் Nesam Style பக்கம்'),listBox);
+    nsListPaint(listBox);
+    return root;
+  }
+  function nsListPaint(box){
+    box=box||$('nslist'); if(!box) return;
+    var all=S.ns||[];
+    box.replaceChildren(h('h3',null,'Nesam Style பொருள்கள் ('+all.length+')'));
+    all.forEach(function(x){
+      var o=(PRIV.ns||{})[x.id];
+      box.append(h('div',{class:'row'},h('img',{src:safeImg(x.th)||PLACEHOLDER,alt:'',style:'width:64px;height:64px;object-fit:cover;border-radius:8px'}),h('div',{class:'info'},
+        h('div',{class:'t'},x.title),
+        h('div',null,'விலை '+inr(x.price)+(x.mrp?' · MRP '+inr(x.mrp):'')+(x.show===false?' · ஆஃப்ல இருக்கு':'')),
+        h('div',{style:'font-weight:700'},o!=null?'Original '+inr(o)+' · லாபம் '+inr(x.price-o)+(x.box!==false?' · கிஃப்ட் பாக்ஸ் +₹50':''):'Original விலை வருது…'),
+        h('div',{class:'hint'},'ஆர்டர் எண்: '+String(x.id).slice(0,6)),
+        h('div',{class:'racts'},
+          h('button',{type:'button',onclick:function(){
+            S.db.collection('dealimgs').doc(x.id).get().then(function(sn){ var d=sn&&sn.exists?sn.data():null;
+              NSF={id:x.id,show:x.show,createdAt:x.createdAt,type:x.type,title:x.title,desc:x.desc||'',orig:o!=null?String(o):'',mrp:x.mrp?String(x.mrp):'',price:String(x.price),box:x.box!==false,photos:(d&&d.imgs)||[x.th],free:false,err:'',ok:'',busy:false};
+              renderSeller(); window.scrollTo(0,0) }).catch(function(){ toast('படங்கள் கிடைக்கல. மறுபடி முயற்சி பண்ணுங்க.') }) }},'✏️ திருத்து'),
+          h('button',{type:'button',onclick:function(){ S.db.collection('promos').doc(x.id).update({show:x.show===false}).catch(function(){toast('மாத்த முடியல.')}) }},x.show===false?'ஆன் பண்ணு':'ஆஃப் பண்ணு'),
+          armBtn('நீக்கு','உறுதியா?',function(){ S.db.collection('promos').doc(x.id).delete().then(function(){ S.db.collection('dealimgs').doc(x.id).delete().catch(function(){}); S.db.collection('dealpriv').doc('ns_'+x.id).delete().catch(function(){}); toast('✔') }).catch(function(){toast('நீக்க முடியல.')}) },'del')))));
+    });
+  }
+
   (async function init(){
     var db=null,user=null;
     try{
@@ -5828,7 +6008,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     function dcSub(live){ try{ var cb=function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.dc=m; dcPaint(); var first=!S.dcAll; S.dcAll=true; if(first&&S.repPaint) S.repPaint(); }; if(live){ if(!S.dcLive){ S.dcLive=true; db.collection('dcount').onSnapshot(cb,function(){}) } } else if(lsGet('nesam-admdev','0')!=='1') dcSome(); }catch(e){} }
     S.dcSub=dcSub; dcSub(false);
     try{ db.collection('reacts').onSnapshot(function(sn){ var m={}; sn.docs.forEach(function(x){m[x.id]=x.data()||{}}); S.reacts=m; rxPaint() },function(){}) }catch(e){}
-    try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'&&o.kind!=='storeset'}); S.stores=stMerge(all); try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
+    try{ db.collection('promos').onSnapshot(function(sn){ var all=sn.docs.map(function(x){var o=x.data()||{};o.id=x.id;return o}); S.promos=all.filter(function(o){return o.kind!=='store'&&o.kind!=='storeset'&&o.kind!=='nsitem'&&o.kind!=='nsconf'}); S.stores=stMerge(all); var nsB=(S.ns||[]).filter(function(x){return x.show!==false}).length; S.ns=nsItems(all.filter(function(o){return o.kind==='nsitem'})); S.nsconf=all.filter(function(o){return o.id==='nsconf'})[0]||null; S.nsReady=true; try{ nsPaint(); if(S.view==='seller'&&S.stab==='new'&&S.nf==='ns') nsListPaint(); else if(S.view!=='seller'&&!nsB!==!nsLive().length&&S.tab==='home'&&!S.focus) render() }catch(e){} try{stPaint()}catch(e){} updatePdot(); if(S.view==='seller'){ if(S.stab==='promo') prPaintList() } else if(S.tab==='promo'&&!S.focus) render() },function(){}) }catch(e){}
     route();
   })();
 })();
