@@ -1279,6 +1279,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var PAGE=20, FIRST=10, IMG_BUDGET=160000, MAX_PHOTOS=20;
   function imgBudget(n){ return IMG_BUDGET+Math.max(0,n-5)*25000 }
 
+  var CATX={}; /* must exist before the first render (cached deals + a saved category) */
   var S={store:'',deals:[],settings:{},cat:(function(){ try{ var c=JSON.parse(localStorage.getItem('nesam-lastcat')||'"all"'); return typeof c==='string'&&c?c:'all' }catch(e){ return 'all' } })(),main:'',sub:'',redirected:false,cleaned:false,q:'',tab:'home',sort:'new',vm:'grid',ct:'',last:false,zone:'',view:'shop',stab:'dash',focus:'',
     admin:false,hosted:false,live:false,loading:true,slow:false,saved:new Set(),db:null,lang:'ta',limit:FIRST,hitLimit:false,unsub:null,reacts:{},dc:{},promos:[],replies:[],setReady:false,outfits:[],oid:'',og:'',olimit:6,oLoaded:false,ohit:false,oFrom:'',oY:0,oHist:false,nf:'deal',ooff:0,ovm:'list'};
   try{ S.og=lsGet('nesam-og','')||''; if(['m','f','k','fam'].indexOf(S.og)<0) S.og=''; S.og2=(S.og==='k')?'kb':''; S.ovm=lsGet('nesam-ovm','list'); if(['l','g2','g3','list'].indexOf(S.ovm)<0) S.ovm='list'; var _oo=parseInt(lsGet('nesam-ooff',0),10)||0; S.ooff=_oo; lsSet('nesam-ooff',_oo+1) }catch(e){}
@@ -5786,7 +5787,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var dl=S.settings&&S.settings.defLang;
     if(dl&&T[dl]&&S.lang!==dl) S.lang=dl;
   }
-  render();
+  try{ render() }catch(e){ try{console.error(e)}catch(x){} S.cat='all'; try{ render() }catch(x){} } /* a drawing error must never stop the app from connecting */
 
   function startDemo(){
     S.demo=true;S.live=false;S.loading=false;
@@ -5832,7 +5833,6 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     }).catch(function(){S.pinXBusy=false;S.pinX=[]}) }catch(e){S.pinXBusy=false;S.pinX=[]}
   }
   /* a category can hold deals older than the loaded page: fetch that category once so the inside matches the tile count */
-  var CATX={};
   function catMerge(){ Object.keys(CATX).forEach(function(k){ CATX[k].list.forEach(function(d){ if(!S.deals.some(function(y){return y.id===d.id})) S.deals.push(d) }) }) }
   function catFetch(id){
     if(CATX[id]||!(S.live&&S.db)) return;
