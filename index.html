@@ -5845,13 +5845,26 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var msg='Nesam Style\n'+x.title+'\n'+inr(total)+(gift?' ('+nsT('gift')+')':'')+'\n'+nsT('want')+'\n['+String(x.id).slice(0,6)+']';
     return 'https://wa.me/'+nsWa()+'?text='+encodeURIComponent(msg);
   }
+  var NSFULL={};
+  function nsPartId(id,k){ return k?id+'_'+k:id }
+  function nsLoad(x){
+    if(NSFULL[x.id]) return Promise.resolve(NSFULL[x.id]);
+    var q=[]; for(var k=0;k<(x.parts||1);k++) q.push(S.db.collection('dealimgs').doc(nsPartId(x.id,k)).get());
+    return Promise.all(q).then(function(r){ var a=[]; r.forEach(function(sn){ var d=sn&&sn.exists?sn.data():null; if(d&&Array.isArray(d.imgs)) a=a.concat(d.imgs.filter(safeImg)) }); if(a.length) NSFULL[x.id]=a; return a });
+  }
+  function nsChunk(imgs){
+    var out=[[]],len=0;
+    imgs.forEach(function(u){ if(out[out.length-1].length&&len+u.length>900000){ out.push([]); len=0 } out[out.length-1].push(u); len+=u.length });
+    return out;
+  }
+  function nsDropParts(id,from,to){ for(var k=from;k<to;k++) S.db.collection('dealimgs').doc(nsPartId(id,k)).delete().catch(function(){}) }
   function nsPhotos(x){
     var go=function(a){ openLightbox(a&&a.length?a:[x.th],0,x.title); var l=document.querySelector('body>.lb'); if(l) l.style.zIndex=97 };
-    S.db.collection('dealimgs').doc(x.id).get().then(function(sn){ var d=sn&&sn.exists?sn.data():null; go(d&&Array.isArray(d.imgs)?d.imgs.filter(safeImg):null) }).catch(function(){ go(null) });
+    nsLoad(x).then(go).catch(function(){ go(null) });
   }
   function nsShare(x){
     var u=location.origin+location.pathname+'#nesamstyle', txt=x.title+' · '+inr(x.price)+'\n'+u;
-    var f=null; try{ var bin=atob(x.th.split(',')[1]),arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); f=new File([arr],'nesam-style.jpg',{type:'image/jpeg'}) }catch(e){}
+    var f=null; try{ var bin=atob(((NSFULL[x.id]&&NSFULL[x.id][0])||x.th).split(',')[1]),arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); f=new File([arr],'nesam-style.jpg',{type:'image/jpeg'}) }catch(e){}
     if(navigator.share) navigator.share(f&&navigator.canShare&&navigator.canShare({files:[f]})?{files:[f],text:txt}:{text:txt}).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast(nsT('copied')) }).catch(function(){});
     trkAdd(['shares']);
@@ -5873,7 +5886,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       h('div',null,price,off?h('s',{style:'margin-left:6px;color:var(--muted);font-size:13px'},inr(x.mrp)):null,off?h('span',{style:'margin-left:6px;color:var(--hot);font-weight:700;font-size:13px'},off+'% '+nsT('off')):null),
       cb?h('div',{style:'font-size:12px;color:var(--save)'},nsT('plain')):null,
       cb?h('label',{style:'font-size:12px;display:flex;gap:5px;align-items:center'},cb,nsT('gift')):null,
-      h('div',{style:'display:flex;gap:6px;margin-top:auto'},svb,h('button',{type:'button','aria-label':nsT('share'),style:'flex:1;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:6px',onclick:function(){nsShare(x)}},'↗️')),
+      h('div',{style:'display:flex;gap:6px;margin-top:auto'},svb,h('button',{type:'button','aria-label':nsT('share'),onpointerdown:function(){ nsLoad(x).catch(function(){}) },style:'flex:1;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:6px',onclick:function(){nsShare(x)}},'↗️')),
       order);
     return h('div',{style:'background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow);display:flex;gap:8px;flex-direction:'+(list?'row':'column')},pic,info);
   }
@@ -5917,13 +5930,15 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(!S.live) return nsFail(f,'இப்போ சேமிக்க முடியாது.');
     f.busy=true; renderSeller();
     try{
-      var imgs=f.photos.slice(0,20), dim=1000, q=.76;
-      while(imgs.join('').length>900000&&dim>360){ dim=Math.round(dim*.85); q=Math.max(.55,q-.04); var next=[]; for(var i=0;i<imgs.length;i++) next.push(await encode(imgs[i],dim,q)); imgs=next }
-      var th=await encode(imgs[0],420,.7);
-      var data={kind:'nsitem',on:false,show:f.show!==false,type:f.type,title:title.slice(0,120),desc:f.desc.trim().slice(0,1500),price:p,mrp:(m>p?m:0),box:!!f.box,th:th,n:imgs.length,createdAt:f.createdAt||Date.now()};
+      var imgs=f.photos.slice(0,20);
+      for(var i=0;i<imgs.length;i++){ var dim=1600; while(imgs[i].length>880000&&dim>600){ dim=Math.round(dim*.85); imgs[i]=await encode(imgs[i],dim,.9) } }
+      var chunks=nsChunk(imgs), old=((S.ns||[]).filter(function(y){return y.id===f.id})[0]||{}).parts||1;
+      var th=await encode(imgs[0],640,.85);
+      var data={kind:'nsitem',on:false,show:f.show!==false,type:f.type,title:title.slice(0,120),desc:f.desc.trim().slice(0,1500),price:p,mrp:(m>p?m:0),box:!!f.box,th:th,n:imgs.length,parts:chunks.length,createdAt:f.createdAt||Date.now()};
       var id=f.id;
       if(!id){ id=(await S.db.collection('promos').add(data)).id } 
-      await S.db.collection('dealimgs').doc(id).set({imgs:imgs,at:Date.now()});
+      for(var k=0;k<chunks.length;k++) await S.db.collection('dealimgs').doc(nsPartId(id,k)).set({imgs:chunks[k],at:Date.now()});
+      delete NSFULL[id]; if(f.id) nsDropParts(id,chunks.length,old);
       if(f.id) await S.db.collection('promos').doc(id).set(data);
       await S.db.collection('dealpriv').doc('ns_'+id).set({o:o});
       NSF=nsBlank(); NSF.ok='Nesam Style-ல் சேமிச்சாச்சு ✔';
@@ -5948,7 +5963,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var files=h('input',{type:'file',accept:'image/*',multiple:true,'aria-label':'photos'});
     files.addEventListener('change',async function(){
       var list=Array.from(files.files||[]).slice(0,20-f.photos.length);
-      for(var i=0;i<list.length;i++){ try{ f.photos.push(await encode(await readFile(list[i]),1000,.76)) }catch(e){ f.err='ஒரு படத்தை படிக்க முடியல.' } }
+      for(var i=0;i<list.length;i++){ try{ f.photos.push(await encode(await readFile(list[i]),1600,.9)) }catch(e){ f.err='ஒரு படத்தை படிக்க முடியல.' } }
       renderSeller();
     });
     var thumbs=h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},f.photos.map(function(u,i){ return h('button',{type:'button','aria-label':'remove photo '+(i+1),style:'padding:0;border:1px solid var(--line);position:relative;background:#fff',onclick:function(){ f.photos.splice(i,1); renderSeller() }},h('img',{src:u,alt:'',style:'width:64px;height:64px;object-fit:cover;display:block'}),h('span',{style:'position:absolute;top:0;right:3px;color:#c00;font-weight:800'},'×')) }));
@@ -5983,11 +5998,11 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('div',{class:'hint'},'ஆர்டர் எண்: '+String(x.id).slice(0,6)),
         h('div',{class:'racts'},
           h('button',{type:'button',onclick:function(){
-            S.db.collection('dealimgs').doc(x.id).get().then(function(sn){ var d=sn&&sn.exists?sn.data():null;
-              NSF={id:x.id,show:x.show,createdAt:x.createdAt,type:x.type,title:x.title,desc:x.desc||'',orig:o!=null?String(o):'',mrp:x.mrp?String(x.mrp):'',price:String(x.price),box:x.box!==false,photos:(d&&d.imgs)||[x.th],free:false,err:'',ok:'',busy:false};
+            nsLoad(x).then(function(a){
+              NSF={id:x.id,show:x.show,createdAt:x.createdAt,type:x.type,title:x.title,desc:x.desc||'',orig:o!=null?String(o):'',mrp:x.mrp?String(x.mrp):'',price:String(x.price),box:x.box!==false,photos:a.length?a.slice():[x.th],free:false,err:'',ok:'',busy:false};
               renderSeller(); window.scrollTo(0,0) }).catch(function(){ toast('படங்கள் கிடைக்கல. மறுபடி முயற்சி பண்ணுங்க.') }) }},'✏️ திருத்து'),
           h('button',{type:'button',onclick:function(){ S.db.collection('promos').doc(x.id).update({show:x.show===false}).catch(function(){toast('மாத்த முடியல.')}) }},x.show===false?'ஆன் பண்ணு':'ஆஃப் பண்ணு'),
-          armBtn('நீக்கு','உறுதியா?',function(){ S.db.collection('promos').doc(x.id).delete().then(function(){ S.db.collection('dealimgs').doc(x.id).delete().catch(function(){}); S.db.collection('dealpriv').doc('ns_'+x.id).delete().catch(function(){}); toast('✔') }).catch(function(){toast('நீக்க முடியல.')}) },'del')))));
+          armBtn('நீக்கு','உறுதியா?',function(){ S.db.collection('promos').doc(x.id).delete().then(function(){ nsDropParts(x.id,0,x.parts||1); S.db.collection('dealpriv').doc('ns_'+x.id).delete().catch(function(){}); toast('✔') }).catch(function(){toast('நீக்க முடியல.')}) },'del')))));
     });
   }
 
