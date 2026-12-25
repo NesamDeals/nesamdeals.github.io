@@ -5904,7 +5904,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var u=location.origin+location.pathname+'#nesamstyle', txt=x.title+' · '+inr(x.price)+'\n'+u;
     var f=null; try{ var bin=atob(((NSFULL[x.id]&&NSFULL[x.id][0])||x.th).split(',')[1]),arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); f=new File([arr],'nesam-style.jpg',{type:'image/jpeg'}) }catch(e){}
     if(navigator.share) navigator.share(f&&navigator.canShare&&navigator.canShare({files:[f]})?{files:[f],text:txt}:{text:txt}).catch(function(){});
-    else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast(nsT('copied')) }).catch(function(){});
+    else waText(txt);
+    trkAdd(['shares']);
+  }
+  function nsSharePage(){
+    var txt='Nesam Style ⌚🕶️\n'+nsT('banner')+'\n'+location.origin+location.pathname+'#nesamstyle';
+    if(navigator.share) navigator.share({text:txt}).catch(function(e){ if(!e||e.name!=='AbortError') waText(txt) }); else waText(txt);
     trkAdd(['shares']);
   }
   function nsCard(x,list){
@@ -5924,7 +5929,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       h('div',null,price,off?h('s',{style:'margin-left:6px;color:var(--muted);font-size:13px'},inr(x.mrp)):null,off?h('span',{style:'margin-left:6px;color:var(--hot);font-weight:700;font-size:13px'},off+'% '+nsT('off')):null),
       cb?h('div',{style:'font-size:12px;color:var(--save)'},nsT('plain')):null,
       cb?h('label',{style:'font-size:12px;display:flex;gap:5px;align-items:center'},cb,nsT('gift')):null,
-      h('div',{style:'display:flex;gap:6px;margin-top:auto'},svb,h('button',{type:'button','aria-label':nsT('share'),onpointerdown:function(){ nsLoad(x).catch(function(){}) },style:'flex:1;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:6px',onclick:function(){nsShare(x)}},'↗️')),
+      h('div',{style:'display:flex;gap:6px;margin-top:auto'},svb,h('button',{type:'button','aria-label':nsT('share'),onpointerdown:function(){ nsLoad(x).catch(function(){}) },style:'flex:1;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:6px',onclick:function(){nsShare(x)}},'↗️ '+nsT('share'))),
       order);
     return h('div',{style:'background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow);display:flex;gap:8px;flex-direction:'+(list?'row':'column')},pic,info);
   }
@@ -5941,7 +5946,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     ov.replaceChildren(
       h('div',{style:'position:sticky;top:0;z-index:1;background:var(--hdr);color:var(--hdr-ink);padding:12px;display:flex;align-items:center;gap:12px'},
         h('button',{type:'button','aria-label':'Back',style:'border:0;background:none;color:inherit;font-size:24px;line-height:1;padding:2px 6px',onclick:function(){ if(history.length>1) history.back(); else location.hash='home' }},'←'),
-        h('div',null,h('div',{style:'font-weight:800;font-size:20px'},'Nesam Style'),h('div',{style:'font-size:12px;opacity:.85'},nsT('banner')))),
+        h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:800;font-size:20px'},'Nesam Style'),h('div',{style:'font-size:12px;opacity:.85'},nsT('banner'))),
+        h('button',{type:'button',id:'nsshpage','aria-label':nsT('share'),style:'flex:none;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.18);color:inherit;border-radius:99px;padding:7px 12px;font-weight:700',onclick:nsSharePage},'↗️ '+nsT('share'))),
       h('div',{style:'max-width:760px;margin:0 auto;padding:10px'},
         h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px'},
           [['watch','⌚ '],['glass','🕶️ ']].map(function(o){ var on=NS.f===o[0]; return h('button',{type:'button','aria-pressed':on?'true':'false',style:'border:1px solid var(--line);border-radius:12px;padding:11px 6px;font-weight:800;font-size:16px;background:'+(on?'var(--accent);color:var(--accent-ink)':'var(--card)'),onclick:function(){ if(NS.f!==o[0]) NS.g=''; NS.f=o[0]; nsPaint(true) }},o[1]+nsT(o[0])) })),
