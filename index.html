@@ -837,8 +837,11 @@ details.more>summary{min-height:48px;display:flex;align-items:center;font-weight
 .oitems.g2 .oit,.oitems.g3 .oit{flex-direction:column;align-items:stretch;padding:6px;gap:6px}
 .oitems.g2 .oit .oi,.oitems.g3 .oit .oi{width:100%;height:auto;aspect-ratio:1/1}
 .oitems.g2 .oit .op,.oitems.g3 .oit .op{align-items:flex-start;text-align:left}
-.oitems.g3 .obuy{display:none}.oitems.g3 .on b{font-size:12px}
-.oitems.g2 .obuy{text-align:center}
+.oitems.g3 .obuy{font-size:11.5px;padding:6px 4px}.oitems.g3 .on b{font-size:12px}
+.oitems.g2 .obuy,.oitems.g3 .obuy{text-align:center;margin-top:auto}
+.obuy{text-decoration:none;display:block;flex:none}
+.oib{border:0;background:none;padding:0;margin:0;cursor:zoom-in;flex:none;display:block}
+.oitems.g2 .oib,.oitems.g3 .oib{width:100%}
 .ofwho{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ofwho button{min-height:46px;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;line-height:1.25;cursor:pointer;text-align:center}.ofwho button:last-child{grid-column:1/-1}.ofwho button[aria-pressed="true"]{background:var(--hdr);color:var(--hdr-ink);border-color:var(--hdr)}
 .nft{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px;max-width:680px}
 .nft button{flex:1;height:44px;border:0;background:var(--card);font-weight:700;cursor:pointer;color:var(--ink)}
@@ -2239,11 +2242,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
   function oItem(it,vm,oid){
     var im=safeImg(it.i),np=Number(it.np)||0,mr=Number(it.mrp)||0;
-    return h('a',{class:'oit',href:safeUrl(it.l)||'#',target:'_blank',rel:'noopener noreferrer sponsored',onclick:function(){ try{ trkAdd(['clicks']); if(oid) dcInc('o_'+oid,'c') }catch(e){} }},
-      im?h('img',{class:'oi',src:im,alt:'',loading:'lazy',referrerpolicy:'no-referrer'}):h('span',{class:'oi'},'🛍️'),
+    /* only the Buy button goes to the store; the picture just opens large, like Nesam Style */
+    return h('div',{class:'oit'},
+      im?h('button',{type:'button',class:'oib','aria-label':String(it.n||''),onclick:function(){ openLightbox([im],0,String(it.n||'')) }},h('img',{class:'oi',src:im,alt:'',loading:'lazy',referrerpolicy:'no-referrer'})):h('span',{class:'oi'},'🛍️'),
       h('span',{class:'on'},h('b',null,String(it.n||'')),it.s?h('small',null,it.s):null),
       h('span',{class:'op'},mr>np?h('s',null,inr(mr)):null,h('strong',null,inr(np))),
-      h('span',{class:'obuy'},ot('buy')));
+      h('a',{class:'obuy',href:safeUrl(it.l)||'#',target:'_blank',rel:'noopener noreferrer sponsored',onclick:function(){ try{ trkAdd(['clicks']); if(oid) dcInc('o_'+oid,'c') }catch(e){} }},ot('buy')));
   }
   /* share an outfit: its poster, its name, then every item's name and link - nothing else */
   function oShareText(o){ var out=[oName(o)]; (o.items||[]).forEach(function(it,i){ var l=safeUrl(it.l); if(l) out.push((i+1)+'. '+String(it.n||'').trim()+'\n'+l) }); return out.join('\n\n') }
