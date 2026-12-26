@@ -2206,7 +2206,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('div',{class:'opr'},h('small',null,ot('allBuy')),tt.m>tt.n?h('s',null,inr(tt.m)):null,h('strong',null,inr(tt.n))),
         tt.sv>0?h('span',{class:'osave'},ot('save',{x:inr(tt.sv)})):null,h('small',{class:'oest'},ot('est')),oShBtn(o)));
   }
-  function oFeedList(){ var a=S.outfits; if(S.og==='m'||S.og==='f'){ var b=a.filter(function(x){return x.gender===S.og||x.gender==='fm'}); if(b.length) a=b } return a }
+  function oPlain(){ return S.outfits.filter(function(x){return x.set!=='coord'}) }
+  function oFeedList(){ var a=oPlain(); if(S.og==='m'||S.og==='f'){ var b=a.filter(function(x){return x.gender===S.og||x.gender==='fm'}); if(b.length) a=b } return a }
   function oMini(o){
     var tt=oTot(o);
     return h('button',{type:'button',class:'omini','data-oid':o.id,onclick:function(){ openOutfit(o.id) }},
@@ -2218,7 +2219,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       h('span',{class:'omc','aria-hidden':'true'},'›'));
   }
   var OCAT={Women:['f','fm'],Men:['m','fm'],Kids:['kb','kg','kn','kk']};
-  function oFeedCard(slot){ var g=OCAT[S.cat],a=g?S.outfits.filter(function(x){return g.indexOf(x.gender)>=0}):oFeedList(),n=a.length; if(!n) return null; return oMini(a[(S.ooff+slot)%n]) }
+  function oFeedCard(slot){ var g=OCAT[S.cat],a=g?oPlain().filter(function(x){return g.indexOf(x.gender)>=0}):oFeedList(),n=a.length; if(!n) return null; return oMini(a[(S.ooff+slot)%n]) }
   function openOutfit(id){
     try{ if(!TRK.seen['o_'+id]){ TRK.seen['o_'+id]=1; dcInc('o_'+id,'v') } }catch(e){}
     S.oFrom=(S.tab==='outfits')?'':S.tab; S.oY=window.scrollY||0; S.oHist=true; S.oid=id; S.tab='outfits';
@@ -2303,7 +2304,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     v.append(h('div',{class:'nsrow'},chips,h('a',{class:'nssq',id:'nsbtn',href:'#nesamstyle','aria-label':'Nesam Style'},h('span',null,'⌚🕶️'),h('b',null,'Nesam'),h('b',null,'Style'))));
     if(S.og==='k'){ var c2=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['kb','👦 '+okl('ஆண் குழந்தை','Boy')],['kn','👶 '+okl('நியூ பார்ன்','New Born')],['kg','👧 '+okl('பெண் குழந்தை','Girl')]].forEach(function(c){ c2.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c2) }
     if(S.og==='c'){ var c3=h('div',{class:'chips',style:'margin:-2px 0 10px 14px;flex-wrap:wrap;overflow:visible'}); [['m','👕 '+ot('m')],['f','👗 '+ot('f')],['kb','👦 '+okl('ஆண் குழந்தை','Boy')],['kg','👧 '+okl('பெண் குழந்தை','Girl')]].forEach(function(c){ c3.append(h('button',{class:'chip',type:'button','aria-pressed':S.og2===c[0]?'true':'false',onclick:function(){ S.og2=c[0]; render() }},c[1])) }); v.append(c3) }
-    var a=S.outfits.filter(function(x){return S.og==='c'?(x.set==='coord'&&x.gender===S.og2):!S.og||(S.og==='k'?(x.gender===S.og2||(x.gender==='kk'&&S.og2!=='kn')):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm')))});
+    var a=S.outfits.filter(function(x){return S.og==='c'?(x.set==='coord'&&x.gender===S.og2):x.set!=='coord'&&(!S.og||(S.og==='k'?(x.gender===S.og2||(x.gender==='kk'&&S.og2!=='kn')):(x.gender===S.og||((S.og==='m'||S.og==='f')&&x.gender==='fm'))))});
     var ob=S.ob||0,br=OB[ob];
     var bc=h('div',{class:'chips obud'});
     OB.forEach(function(r,i){ bc.append(h('button',{class:'chip',type:'button','aria-pressed':ob===i?'true':'false',onclick:function(){ S.ob=i; render() }},okl(r[2],r[3]))) });
@@ -2335,6 +2336,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       S.olive=ofDocs(sn); if(S.view==='seller') S.outfits=S.olive; else ofMerge();
       S.ohit=sn.size>=S.olimit;
       var first=!S.oLoaded; S.oLoaded=true;
+      /* co-ord sets show only in their own tab: load further back until enough other outfits are there */
+      if(S.view!=='seller'&&S.ohit&&S.olimit<80&&S.olive.filter(function(x){return x.set!=='coord'}).length<6){ S.olimit+=16; S.ohit=false; subscribeOutfits() }
       if(first) oRestore();
       if(S.view==='seller'){ try{ ofListPaint() }catch(e){} if(S.stab==='dash') try{ renderSeller() }catch(e){} return }
       if(S.focus) return;
