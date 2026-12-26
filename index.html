@@ -1429,6 +1429,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     return S.db.collection('dealimgs').doc(id).get().then(function(sn){ var x=sn&&sn.exists?sn.data():null; var a=x&&Array.isArray(x.imgs)?x.imgs.filter(safeImg):null; if(a&&a.length){ FULL[id]=a; return a } return null }).catch(function(){ return null });
   }
   async function editDeal(d){
+    ASF.all=null;
     var dd=d;
     if(d&&d.th){ toast(A('படங்களை எடுக்குறேன்…')); var a=await fullPhotos(d.id); if(a) dd=Object.assign({},d,{imgs:a}); else { toast(A('பெரிய படங்கள் கிடைக்கல. மறுபடி முயற்சி பண்ணுங்க.')); return } }
     F=formFrom(dd); S.stab='new'; renderSeller(); window.scrollTo(0,0);
@@ -2598,15 +2599,16 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   async function removeDeal(id){
     var snap=S.deals.filter(function(d){return d.id===id});
     try{
-      if(S.live){ await S.db.collection('deals').doc(id).delete(); try{ S.db.collection('dealpriv').doc('h_'+id).delete().catch(function(){}) }catch(e){} }
+      if(S.live){ await S.db.collection('deals').doc(id).delete(); try{ S.db.collection('dealpriv').doc('h_'+id).delete().catch(function(){}) }catch(e){} if(ASF.all) ASF.all=ASF.all.filter(function(x){return x.id!==id}); }
       else { S.deals=S.deals.filter(function(d){return d.id!==id}); demoPersist(); render(); }
       toast('நீக்கியாச்சு',snap.length?function(){restoreDeals(snap)}:null);
     }catch(e){ toast('நீக்க முடியல. மறுபடி முயற்சி பண்ணுங்க.'); }
   }
+  function admPatch(id,p){ if(ASF.all) ASF.all.forEach(function(x){ if(x.id===id) Object.assign(x,p) }) }
   function patchUndo(d,patch,msg){
     var inv={}; Object.keys(patch).forEach(function(k){inv[k]=d[k]===undefined?null:d[k]});
-    patchDeal(d.id,patch);
-    toast(msg,function(){patchDeal(d.id,inv);toast(A('பழைய நிலைக்கு மாத்தியாச்சு ✔'))});
+    patchDeal(d.id,patch); admPatch(d.id,patch);
+    toast(msg,function(){patchDeal(d.id,inv);admPatch(d.id,inv);toast(A('பழைய நிலைக்கு மாத்தியாச்சு ✔'))});
   }
   async function saveSettings(data){
     if(S.live){ await S.db.doc('settings/app').set(data); }
@@ -3926,6 +3928,45 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
 
   /* ---- owner-only private data (my commission) ---- */
+  Object.assign(AD,{"பழசு மேல":{"en":"Oldest first"},"விலை அதிகம் மேல":{"en":"Price: high to low"},"விலை கம்மி மேல":{"en":"Price: low to high"},"🏬 Store வாரியா":{"en":"🏬 By store"},"எல்லா Store":{"en":"All stores"},"மற்றவை":{"en":"Other"},"எல்லா டீலையும் எடுக்குறேன்…":{"en":"Loading all deals…"},"எடுக்க முடியல. மறுபடி தொடுங்க.":{"en":"Could not load. Tap again."},"{n} டீல்":{"en":"{n} deals"},"இன்னும் காட்டு":{"en":"Show more"}});
+  /* ---- admin: all deals on demand for store filter and full sort ---- */
+  var ASF={all:null,busy:false,err:false,open:false,store:'',show:120};
+  function admNeed(){ return ASF.open||!!ASF.store||(PRIV.sort!=='new') }
+  function admAll(){
+    if(ASF.all||ASF.busy||ASF.err||!(S.live&&S.db)) return; ASF.busy=true;
+    S.db.collection('deals').orderBy('createdAt','desc').limit(6000).get().then(function(sn){
+      ASF.all=sn.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x}); ASF.busy=false;
+      if(S.view==='seller'&&S.stab!=='new') renderSeller();
+    }).catch(function(){ ASF.busy=false; ASF.err=true; toast(A('எடுக்க முடியல. மறுபடி தொடுங்க.')) });
+  }
+  function admStore(d){ return storeName(d)||String(d.source||'').trim()||A('மற்றவை') }
+  function admBase(){
+    if(!ASF.all) return S.deals.slice();
+    var live={},have={}; S.deals.forEach(function(d){live[d.id]=d});
+    var out=ASF.all.map(function(d){have[d.id]=1; return live[d.id]||d});
+    S.deals.forEach(function(d){ if(!have[d.id]) out.push(d) });
+    return out;
+  }
+  function admSort(a,b){
+    var s=PRIV.sort, nw=(b.createdAt||0)-(a.createdAt||0);
+    if(s==='old') return -nw;
+    if(s==='hi'||s==='lo'){ var x=hasPrice(a)?+a.newPrice:null, y=hasPrice(b)?+b.newPrice:null; if(x===null||y===null) return x===y?nw:(x===null?1:-1); return (s==='hi'?y-x:x-y)||nw }
+    if(s==='comm'){ var p=PRIV.map[b.id],q=PRIV.map[a.id]; p=(p==null?-1:p); q=(q==null?-1:q); return (p-q)||nw }
+    return nw;
+  }
+  function storeBar(base){
+    var btn=h('button',{type:'button',class:'chip','aria-pressed':(ASF.open||ASF.store)?'true':'false',onclick:function(){ASF.open=!ASF.open;ASF.err=false;renderSeller()}},A('🏬 Store வாரியா')+(ASF.open?' ▴':' ▾'));
+    var wrap=h('div',{class:'fld'},h('div',{class:'sws'},btn));
+    if(ASF.open){
+      if(!ASF.all){ wrap.append(h('span',{class:'hint'},A('எல்லா டீலையும் எடுக்குறேன்…'))) }
+      else {
+        var c={}; base.forEach(function(d){var k=admStore(d); c[k]=(c[k]||0)+1});
+        var list=[['',A('எல்லா Store'),base.length]].concat(Object.keys(c).sort(function(a,b){return c[b]-c[a]}).map(function(k){return [k,k,c[k]]}));
+        wrap.append(h('div',{class:'sws',style:'flex-wrap:wrap'},list.map(function(o){return h('button',{type:'button',class:'chip','aria-pressed':ASF.store===o[0]?'true':'false',onclick:function(){ASF.store=o[0];ASF.show=120;renderSeller()}},o[1]+': '+o[2])})));
+      }
+    }
+    return wrap;
+  }
   var PRIV={map:{},hs:{},hsReady:false,un:null,err:false,sort:'new'};
   function privInit(){
     if(PRIV.un||!S.live) return;
@@ -4102,9 +4143,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   /* ---- deals list ---- */
   function sellerList(){
     privInit();
-    var list=S.deals.slice().sort(function(a,b){ if(PRIV.sort==='comm'){ var x=PRIV.map[b.id],y=PRIV.map[a.id]; x=(x==null?-1:x); y=(y==null?-1:y); if(x!==y) return x-y } return (b.createdAt||0)-(a.createdAt||0) });
+    if(admNeed()) admAll();
+    var base=admBase();
+    var list=base.filter(function(d){return !ASF.store||admStore(d)===ASF.store}).sort(admSort);
+    var total=list.length; if(ASF.all) list=list.slice(0,ASF.show);
     var box=h('div',{class:'lst'});
-    var sortBar=h('div',{class:'fld'},h('span',{class:'lbl'},A('வரிசை')),h('div',{class:'sws'},[['new',A('புதுசு மேல')],['comm',A('💰 கமிஷன் அதிகம் மேல')]].map(function(o){return h('button',{type:'button',class:'chip','aria-pressed':PRIV.sort===o[0]?'true':'false',onclick:function(){PRIV.sort=o[0];renderSeller()}},o[1])})),PRIV.err?h('span',{class:'hint'},A('கமிஷன் சேமிக்க/காட்ட ரூல்ஸ்ல ஒரு வரி சேர்க்கணும்.')):null);
+    var sortBar=h('div',{class:'fld'},h('span',{class:'lbl'},A('வரிசை')),h('div',{class:'sws'},[['new',A('புதுசு மேல')],['old',A('பழசு மேல')],['hi',A('விலை அதிகம் மேல')],['lo',A('விலை கம்மி மேல')],['comm',A('💰 கமிஷன் அதிகம் மேல')]].map(function(o){return h('button',{type:'button',class:'chip','aria-pressed':PRIV.sort===o[0]?'true':'false',onclick:function(){PRIV.sort=o[0];ASF.show=120;ASF.err=false;renderSeller()}},o[1])})),PRIV.err?h('span',{class:'hint'},A('கமிஷன் சேமிக்க/காட்ட ரூல்ஸ்ல ஒரு வரி சேர்க்கணும்.')):null);
     if(!list.length) box.append(h('div',{class:'empty'},h('b',null,A('இன்னும் டீல் எதுவும் இல்ல')),A('"புது டீல்" டேபில் முதல் டீலை போடுங்க.')));
     var ALV=lsGet('nesam-alv','4'); if(['4','3','l'].indexOf(ALV)<0) ALV='4';
     var viewBar=h('div',{class:'alvb'},h('span',{class:'lbl'},A('பார்வை')),h('div',{class:'sws'},[['4','▦ 4'],['3','▦ 3'],['l',A('☰ பட்டியல்')]].map(function(o){return h('button',{type:'button',class:'chip','aria-pressed':ALV===o[0]?'true':'false',onclick:function(){lsSet('nesam-alv',o[0]);renderSeller()}},o[1])})));
@@ -4167,14 +4211,16 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         h('span',{class:'ap'},hasPrice(d)?h('b',null,inr(d.newPrice)):null,cm!=null?h('em',null,cm+'%'):null));
     }
     list.forEach(function(d){ box.append(ALV==='l'?mkRow(d):mkTile(d)) });
-    if(S.live&&S.hitLimit){
+    if(ASF.all){
+      if(total>list.length) box.append(h('button',{class:'moreb',type:'button',style:'grid-column:1/-1',onclick:function(){ASF.show+=120;renderSeller()}},A('இன்னும் காட்டு')));
+    } else if(S.live&&S.hitLimit&&!admNeed()){
       if('IntersectionObserver' in window){
         var amb=h('div',{class:'moreb auto','aria-hidden':'true',style:'grid-column:1/-1'},'⏳');
         box.append(amb);
         var amio=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ amio.disconnect(); S.limit+=Math.max(PAGE,S.limit); subscribeDeals() } },{rootMargin:'600px'}); amio.observe(amb);
       } else box.append(h('button',{class:'moreb',type:'button',onclick:function(){S.limit+=PAGE;subscribeDeals()}},A('பழைய டீல்ஸும் காட்டு')));
     }
-    return h('div',null,pinStrip(),totCircle(),sortBar,viewBar,box);
+    return h('div',null,pinStrip(),totCircle(),sortBar,storeBar(base),ASF.store?h('div',{class:'lbl'},ASF.store+' — '+A('{n} டீல்').replace('{n}',total)):null,viewBar,box);
   }
 
   /* ---- settings (everything the owner can change) ---- */
