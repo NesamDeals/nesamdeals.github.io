@@ -5758,10 +5758,17 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   document.addEventListener('dragstart',function(e){ if(S.view!=='seller'&&e.target&&e.target.closest&&e.target.closest('a,img')) e.preventDefault() });
   $('sellerBtn').addEventListener('click',function(){location.hash='seller';route()});
   var taps=0,tapT;
+  /* logo / name: from any screen, back to the front deals page */
+  function goFront(){
+    S.view='shop'; S.focus=''; S.oid=''; S.oFrom=''; S.tab='home'; S.seg='deals'; S.cat='all'; S.main=''; S.sub=''; S.q=''; S.zone=''; S.last=false;
+    try{ $('q').value='' }catch(e){}
+    if(location.hash&&location.hash!=='#home') location.hash='home';
+    render(); window.scrollTo(0,0);
+  }
   $('brand').addEventListener('click',function(){
+    goFront();
     if(S.live){
       if(S.hosted&&!S.admin){taps++;clearTimeout(tapT);tapT=setTimeout(function(){taps=0},1500);if(taps>=5){taps=0;hostedLogin();return}}
-      if(S.view!=='shop'||S.focus){location.hash='home';route()} else window.scrollTo(0,0);
       return;
     }
     taps++;clearTimeout(tapT);tapT=setTimeout(function(){taps=0},1500);
