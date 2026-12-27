@@ -5764,6 +5764,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     try{ $('q').value='' }catch(e){}
     if(location.hash&&location.hash!=='#home') location.hash='home';
     render(); window.scrollTo(0,0);
+    /* the Back-button history steps restore the old scroll position a moment later: go to the top again */
+    try{ history.scrollRestoration='manual' }catch(e){}
+    [150,450,1000].forEach(function(ms){ setTimeout(function(){ window.scrollTo(0,0); if(ms===1000){ try{ history.scrollRestoration='auto' }catch(e){} } },ms) });
   }
   $('brand').addEventListener('click',function(){
     goFront();
