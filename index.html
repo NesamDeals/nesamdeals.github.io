@@ -6105,8 +6105,12 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function sxAdmin(){
     if(!S.admin||!S.live||!S.db||Date.now()-SX.adm<600000) return; SX.adm=Date.now();
     var now=Date.now();
-    var full=function(){ return S.db.collection('deals').orderBy('createdAt','desc').limit(20000).get().then(function(sn){
-      var rows=sn.docs.map(function(s){return sxRow(s.id,s.data()||{})}); SX.rows=rows; SX.objs=null; SX.at=now; SX.built=now; SX.state='ok'; return sxWrite(rows,now,now) }) };
+    /* a query may return at most 10000, so all deals are read page by page */
+    var all=function(last,docs,seen){ var q=S.db.collection('deals'); if(last!==null) q=q.where('createdAt','<=',last);
+      return q.orderBy('createdAt','desc').limit(5000).get().then(function(sn){ var add=0; sn.docs.forEach(function(s){ if(!seen[s.id]){ seen[s.id]=1; docs.push(s); add++ } });
+        if(sn.docs.length<5000||!add) return docs; return all((sn.docs[sn.docs.length-1].data()||{}).createdAt,docs,seen) }) };
+    var full=function(){ return all(null,[],{}).then(function(docs){
+      var rows=docs.map(function(s){return sxRow(s.id,s.data()||{})}); SX.rows=rows; SX.objs=null; SX.at=now; SX.built=now; SX.state='ok'; return sxWrite(rows,now,now) }) };
     sxRead().then(function(x){
       if(!x||now-x.built>864e5) return full();
       return sxSince(x.at-60000).then(function(sn){
@@ -6114,7 +6118,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         var have={}; x.rows.forEach(function(r){have[r[0]]=1});
         if(!sn.docs.some(function(s){return !have[s.id]})) return;
         sxAdd(sn.docs); SX.at=now; return sxWrite(SX.rows,now,x.built) });
-    }).catch(function(){ SX.adm=0 });
+    }).catch(function(e){ SX.adm=0; try{console.error('sx index',e)}catch(_){} });
   }
   /* makes sure the deals that the current search / category / store / saved view should show are loaded */
   function sxNeed(cid){
