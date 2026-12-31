@@ -1958,20 +1958,177 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   function nz(x){ return String(x||'').toLowerCase().replace(/aa/g,'a').replace(/ee/g,'e').replace(/oo/g,'o').replace(/th/g,'t').replace(/dh/g,'d').replace(/zh/g,'l').replace(/w/g,'v').replace(/(.)\1+/g,'$1') }
   var ALIAS_RAW={seelai:'saree sari',sela:'saree sari',sattai:'shirt',kadigaram:'watch',kadikaram:'watch',cheruppu:'footwear sandal',seruppu:'footwear sandal',pai:'bag',kuzhandhai:'kids',kulandhai:'kids',pengal:'women ladies',penkal:'women ladies',aangal:'men',aankal:'men',pudavai:'saree sari',thuni:'cloth',vilakku:'lamp light',kadigaram2:'clock',paathiram:'vessel utensil',kudai:'umbrella',tupi:'cap',thoppi:'cap',kannadi:'glasses sunglass',manikattu:'watch',nagai:'jewellery jewelry',pen:'pen',puthagam:'book',pustagam:'book'};
   var ALIAS={}; Object.keys(ALIAS_RAW).forEach(function(k){ALIAS[nz(k)]=ALIAS_RAW[k].split(' ')});
+  /* product words in every app language (Tamil, Hindi/Marathi/Nepali, Bengali/Assamese, Telugu, Kannada, Malayalam, Gujarati, Punjabi, Odia, Urdu) */
+  var SXL={
+   'shirt':'சட்டை ஷர்ட் शर्ट कमीज़ शर्टः শার্ট চোলা చొక్కా షర్ట్ ಅಂಗಿ ಶರ್ಟ್ ഷർട്ട് કમીઝ શર્ટ ਕਮੀਜ਼ ਸ਼ਰਟ ସାର୍ଟ قمیض شرٹ कमिज',
+   'tshirt':'டீசர்ட் டிசர்ட் टीशर्ट টিশার্ট టీషర్ట్ ಟೀಶರ್ಟ್ ടീഷർട്ട് ટીશર્ટ ਟੀਸ਼ਰਟ ଟିସାର୍ଟ ٹیشرٹ',
+   'saree':'புடவை சேலை சாரி साड़ी साडी সাড়ি শাড়ি শাৰী చీర ಸೀರೆ സാരി સાડી ਸਾੜੀ ଶାଢ଼ୀ ساڑی ساڑھی सारी',
+   'shoe':'ஷூ காலணி जूता जूते बूट জুতো জুতা జోడు షూ బూట్లు ಶೂ ಬೂಟು ഷൂ ഷൂസ് શૂઝ બૂટ ਜੁੱਤੀ ਜੁੱਤੇ ଜୋତା جوتا جوتے जुत्ता',
+   'footwear chappal slipper sandal':'செருப்பு चप्पल चपला চপ্পল చెప్పులు ಚಪ್ಪಲಿ ചെരുപ്പ് ચંપલ ਚੱਪਲ ଚପଲ چپل',
+   'watch':'வாட்ச் கடிகாரம் घड़ी घडी ঘড়ি ঘড়ী గడియారం వాచ్ ಗಡಿಯಾರ ವಾಚ್ വാച്ച് ഘടികാരം ઘડિયાળ ਘੜੀ ଘଣ୍ଟା گھڑی घडि',
+   'mobile':'மொபைல் போன் செல்போன் मोबाइल मोबाईल फोन মোবাইল ফোন మొబైల్ ఫోన్ ಮೊಬೈಲ್ ಫೋನ್ മൊബൈൽ ഫോൺ મોબાઇલ ફોન ਮੋਬਾਈਲ ਫੋਨ ମୋବାଇଲ ଫୋନ୍ موبائل فون',
+   'bag':'பை பேக் बैग थैला পিশবী ব্যাগ బ్యాగ్ సంచి ಬ್ಯಾಗ್ ಚೀಲ ബാഗ് સંચી બેગ થેલો ਬੈਗ ਝੋਲਾ ବ୍ୟାଗ بیگ تھیلا झोला',
+   'perfume':'பர்ஃப்யூம் பெர்ஃப்யூம் வாசனை சென்ட் अत्तर इत्र परफ्यूम পারফিউম আতর పెర్ఫ్యూమ్ అత్తరు ಸುಗಂಧ ಪರ್ಫ್ಯೂಮ್ പെർഫ്യൂം അത്തർ પરફ્યુમ અત્તર ਪਰਫਿਊਮ ਅਤਰ ପରଫ୍ୟୁମ ଅତର عطر پرفیوم',
+   'earbuds headphone earphone':'இயர்பட்ஸ் ஹெட்போன் इयरबड्स हेडफोन হেডফোন ইয়ারবাড హెడ్‌ఫోన్ ఇయర్‌బడ్స్ ಹೆಡ್‌ಫೋನ್ ಇಯರ್‌ಬಡ್ಸ್ ഹെഡ്ഫോൺ ഇയർബഡ്സ് હેડફોન ਹੈੱਡਫੋਨ ହେଡଫୋନ ہیڈفون',
+   'tv television':'டிவி टीवी টিভি టీవీ ಟಿವಿ ടിവി ટીવી ਟੀਵੀ ଟିଭି ٹیوی',
+   'fridge refrigerator':'ஃப்ரிட்ஜ் பிரிட்ஜ் फ्रिज ফ্রিজ ఫ్రిజ్ ಫ್ರಿಜ್ ഫ്രിഡ്ജ് ફ્રિજ ਫਰਿੱਜ ଫ୍ରିଜ فریج',
+   'washing':'வாஷிங் वॉशिंग ওয়াশিং వాషింగ్ ವಾಷಿಂಗ್ വാഷിംഗ് વોશિંગ ਵਾਸ਼ਿੰਗ ୱାଶିଂ واشنگ',
+   'fan':'ஃபேன் விசிறி पंखा পাখা ఫ్యాన్ పంఖా ಫ್ಯಾನ್ ഫാൻ પંખો ਪੱਖਾ ପଙ୍ଖା پنکھا',
+   'cooker':'குக்கர் कुकर কুকার కుక్కర్ ಕುಕ್ಕರ್ കുക്കർ કૂકર ਕੁੱਕਰ କୁକର ککر',
+   'vessel cookware kitchen':'பாத்திரம் சமையல் बर्तन भांडी বাসন పాత్రలు వంట ಪಾತ್ರೆ ಅಡುಗೆ പാത്രം അടുക്കള વાસણ રસોડું ਭਾਂਡੇ ਰਸੋਈ ବାସନ برتن باورچی भाँडा',
+   'bottle':'பாட்டில் बोतल বোতল సీసా బాటిల్ ಬಾಟಲ್ കുപ്പി બોટલ ਬੋਤਲ ବୋତଲ بوتل',
+   'toy':'பொம்மை खिलौना खेळणी খেলনা బొమ్మ ಗೊಂಬೆ ಆಟಿಕೆ കളിപ്പാട്ടം રમકડું ਖਿਡੌਣਾ ଖେଳନା کھلونا',
+   'dress frock gown':'டிரஸ் உடை ड्रेस পোশাক డ్రెస్ దుస్తులు ಉಡುಗೆ ಡ್ರೆಸ್ ഡ്രസ്സ് વસ્ત્ર ડ્રેસ ਡਰੈੱਸ ପୋଷାକ لباس ڈریس',
+   'kurti kurta':'குர்தி குர்தா कुर्ती कुर्ता কুর্তি కుర్తీ ಕುರ್ತಿ കുർത്തി કુર્તી ਕੁੜਤੀ କୁର୍ତି کرتی کرتا',
+   'jeans':'ஜீன்ஸ் जीन्स জিন্স జీన్స్ ಜೀನ್ಸ್ ജീൻസ് જીન્સ ਜੀਨਸ ଜିନ୍ସ جینز',
+   'cap hat':'தொப்பி टोपी টুপি టోపీ ಟೋಪಿ തൊപ്പി ટોપી ਟੋਪੀ ଟୋପି ٹوپی',
+   'umbrella':'குடை छाता छत्री ছাতা గొడుగు ಛತ್ರಿ കുട છત્રી ਛਤਰੀ ଛତା چھتری छाता',
+   'lamp light':'விளக்கு लाइट दीया दिवा বাতি লাইট దీపం లైట్ ದೀಪ ಲೈಟ್ വിളക്ക് ലൈറ്റ് દીવો લાઇટ ਦੀਵਾ ਲਾਈਟ ଦୀପ چراغ لائٹ बत्ती',
+   'bedsheet':'பெட்ஷீட் படுக்கை चादर চাদর దుప్పటి ಹಾಸಿಗೆ ವಿರಿಪ്പ് ચાદર ਚਾਦਰ ଚାଦର چادر',
+   'curtain':'திரைச்சீலை पर्दा পর্দা కర్టెన్ ಪರದೆ കർട്ടൻ પડદો ਪਰਦਾ ପରଦା پردہ',
+   'lipstick':'லிப்ஸ்டிக் लिपस्टिक লিপস্টিক లిప్‌స్టిక్ ಲಿಪ್‌ಸ್ಟಿಕ್ ലിപ്സ്റ്റിക് લિપસ્ટિક ਲਿਪਸਟਿਕ ଲିପଷ୍ଟିକ لپاسٹک',
+   'cream':'கிரீம் क्रीम ক্রিম క్రీమ్ ಕ್ರೀಮ್ ക്രീം ક્રીમ ਕਰੀਮ କ୍ରିମ کریم',
+   'shampoo':'ஷாம்பு शैम्पू শ্যাম্পু షాంపూ ಶಾಂಪೂ ഷാംപൂ શેમ્પૂ ਸ਼ੈਂਪੂ ଶାମ୍ପୁ شیمپو',
+   'soap':'சோப்பு साबुन साबण সাবান సబ్బు ಸಾಬೂನು സോപ്പ് સાબુ ਸਾਬਣ ସାବୁନ صابن',
+   'oil':'எண்ணெய் तेल তেল నూనె ಎಣ್ಣೆ എണ്ണ તેલ ਤੇਲ ତେଲ تیل',
+   'kids baby':'குழந்தை குழந்தைகள் बच्चे बच्चों मुले শিশু বাচ্চা పిల్లలు ಮಕ್ಕಳು കുട്ടികൾ બાળકો ਬੱਚੇ ପିଲା بچے बालबालिका',
+   'women':'பெண்கள் பெண் महिला औरत মহিলা স্ত্রী మహిళలు స్త్రీ ಮಹಿಳೆಯರು ಮಹಿಳೆ സ്ത്രീകൾ സ്ത്രീ મહિલા ਔਰਤਾਂ ਮਹਿਲਾ ମହିଳା خواتین عورت',
+   'men':'ஆண்கள் ஆண் पुरुष आदमी পুরুষ পুৰুষ పురుషులు ಪುರುಷರು ಪುರುಷ പുരുഷന്മാർ પુરુષ ਮਰਦ ਪੁਰਸ਼ ପୁରୁଷ مرد',
+   'jewellery jewelry':'நகை गहने दागिने গয়না নগা నగలు ಆಭರಣ ആഭരണം ઘરેણાં ਗਹਿਣੇ ଗହଣା زیورات गहना',
+   'ring':'மோதிரம் अंगूठी अंगठी আংটি ఉంగరం ಉಂಗುರ മോതിരം વીંટી ਮੁੰਦਰੀ ମୁଦି انگوٹھی',
+   'chain necklace':'செயின் சங்கிலி चेन हार চেইন হার గొలుసు ಸರ മാല ચેન ਚੇਨ ହାର چین ہار',
+   'earring':'கம்மல் तோடு झुमका कानातले দুল కమ్మలు ಓಲೆ കമ്മൽ બુટ્ટી ਵਾਲੀਆਂ କାନଫୁଲ بالیاں',
+   'bangle bracelet':'வளையல் चूड़ी बांगड़ी চুড়ি గాజులు ಬಳೆ വള બંગડી ਚੂੜੀ ଚୁଡ଼ି چوڑی चुरा',
+   'glasses sunglass':'கண்ணாடி चश्मा চশমা కళ్ళజోడు ಕನ್ನಡಕ കണ്ണട ચશ્મા ਐਨਕ ଚଷମା چشمہ',
+   'charger':'சார்ஜர் चार्जर চার্জার ఛార్జర్ ಚಾರ್ಜರ್ ചാർജർ ચાર્જર ਚਾਰਜਰ ଚାର୍ଜର چارجر',
+   'speaker':'ஸ்பீக்கர் स्पीकर স্পিকার స్పీకర్ ಸ್ಪೀಕರ್ സ്പീക്കർ સ્પીકર ਸਪੀਕਰ ସ୍ପିକର اسپیکر',
+   'laptop computer':'லேப்டாப் கணினி लैपटॉप ल्यापटप ল্যাপটপ ల్యాప్‌టాప్ ಲ್ಯಾಪ್‌ಟಾಪ್ ലാപ്ടോപ്പ് લેપટોપ ਲੈਪਟਾਪ ଲାପଟପ لیپٹاپ',
+   'chair':'நாற்காலி சேர் कुर्सी खुर्ची চেয়ার కుర్చీ ಕುರ್ಚಿ കസേര ખુરશી ਕੁਰਸੀ ଚେୟାର کرسی',
+   'table':'மேசை டேபிள் मेज टेबल টেবিল టేబుల్ ಮೇಜು മേശ ટેબલ ਮੇਜ਼ ଟେବୁଲ میز',
+   'book':'புத்தகம் किताब पुस्तक বই కిताబు పుస్తకం ಪುಸ್ತಕ പുസ്തകം પુસ્તક ਕਿਤਾਬ ବହି کتاب',
+   'pen':'பேனா कलम पेन কলম పెన్ను ಪೆನ್ പേന પેન ਕਲਮ କଲମ قلم',
+   'bike':'பைக் बाइक বাইক బైక్ ಬೈಕ್ ബൈക്ക് બાઇક ਬਾਈਕ ବାଇକ بائیک',
+   'car':'கார் कार গাড়ি కారు ಕಾರು കാർ કાર ਕਾਰ କାର گاڑی',
+   'helmet':'ஹெல்மெட் तलைக்கவசம் हेलमेट হেলমেট హెల్మెట్ ಹೆಲ್ಮೆಟ್ ഹെൽമെറ്റ് હેલ્મેટ ਹੈਲਮੇਟ ହେଲମେଟ ہیلمٹ',
+   'gift':'பரிசு கிஃப்ட் उपहार गिफ्ट भेट উপহার బహుమతి ಉಡುಗೊರೆ സമ്മാനം ભેટ ਤੋਹਫ਼ਾ ଉପହାର تحفہ',
+   'jacket hoodie sweatshirt':'ஜாக்கெட் ஸ்வெட்டர் जैकेट স্ট্যাকেট জ্যাকেট జాకెట్ ಜಾಕೆಟ್ ജാക്കറ്റ് જેકેટ ਜੈਕਟ ଜ୍ୟାକେଟ جیکٹ'
+  };
+  /* romanised Hindi and other common spoken words */
+  var SXROM={joote:'shoe',juta:'shoe',ghadi:'watch',chappal:'footwear chappal slipper',kameez:'shirt',khilona:'toy',bartan:'vessel cookware',chashma:'glasses sunglass',topi:'cap',chata:'umbrella',itr:'perfume',attar:'perfume',saabun:'soap',sabun:'soap',tel:'oil',bache:'kids baby',mahila:'women',purush:'men',jhumka:'earring',chudi:'bangle',angoothi:'ring',pankha:'fan',kitab:'book',chocha:'shirt',chappalu:'footwear chappal',gadiyaram:'watch',cheera:'saree'};
+  var SXLI=null;
+  function sxIndexWords(){ if(SXLI) return SXLI; SXLI=[]; Object.keys(SXL).forEach(function(en){ SXL[en].split(' ').forEach(function(w){ SXLI.push([w.replace(/\u200c|\u200d/g,''),en.split(' ')]) }) }); return SXLI }
+  function sxForeign(w){
+    var out=[],all=sxIndexWords();
+    all.forEach(function(p){ if(p[0].indexOf(w)===0||(w.indexOf(p[0])===0&&p[0].length>=3&&w.length-p[0].length<=3)) out=out.concat(p[1]) });
+    return out;
+  }
+  /* consonant skeleton: lets a brand typed in any script (சாம்சங், सैमसंग) find the English name */
+  var SXIC={0x02:'n',0x15:'k',0x16:'k',0x17:'k',0x18:'k',0x19:'n',0x1a:'s',0x1b:'s',0x1c:'s',0x1d:'s',0x1e:'n',0x1f:'t',0x20:'t',0x21:'t',0x22:'t',0x23:'n',0x24:'t',0x25:'t',0x26:'t',0x27:'t',0x28:'n',0x29:'n',0x2a:'p',0x2b:'p',0x2c:'p',0x2d:'p',0x2e:'m',0x2f:'',0x30:'r',0x31:'r',0x32:'l',0x33:'l',0x34:'l',0x35:'v',0x36:'s',0x37:'s',0x38:'s',0x39:''};
+  var SXUR={'ب':'p','پ':'p','ت':'t','ٹ':'t','ث':'s','ج':'s','چ':'s','خ':'k','د':'t','ڈ':'t','ذ':'s','ر':'r','ڑ':'r','ز':'s','ژ':'s','س':'s','ش':'s','ص':'s','ض':'s','ط':'t','ظ':'s','غ':'k','ف':'p','ق':'k','ک':'k','گ':'k','ل':'l','م':'m','ن':'n','ں':'n','و':'v'};
+  function sxSkelNative(w){
+    var o=''; for(var i=0;i<w.length;i++){ var ch=w[i],c=w.charCodeAt(i);
+      if(c>=0x900&&c<0xd80){ var off=(c-0x900)%0x80; if(c===0x9f0) o+='r'; else if(c===0x9f1) o+='v'; else if(c===0xa70) o+='n'; else o+=SXIC[off]||'' }
+      else o+=SXUR[ch]||'';
+    }
+    return o.replace(/(.)\1+/g,'$1').replace(/nk(?=$|[^k])/g,'n').replace(/m/g,'n').replace(/(.)\1+/g,'$1');
+  }
+  function sxSkelLatin(w){
+    return w.replace(/g(?=e)/g,'s').replace(/ph/g,'p').replace(/ch|sh/g,'s').replace(/ck/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/x/g,'ks').replace(/ng(?![aeiou])/g,'n').replace(/[bf]/g,'p').replace(/[jz]/g,'s').replace(/d/g,'t').replace(/[gq]/g,'k').replace(/w/g,'v').replace(/[aeiouyh]/g,'').replace(/(.)\1+/g,'$1').replace(/nk(?=$|[^k])/g,'n').replace(/m/g,'n').replace(/(.)\1+/g,'$1');
+  }
+  var SYN=['perfume parfum edp edt deodorant deo fragrance attar cologne','mobile smartphone phone','tv television','saree sari pudavai','shoe sneaker','footwear chappal slipper sandal flipflop','tshirt tee','kurti kurta','earbuds earbud earphone headphone headset neckband','bag backpack handbag','fridge refrigerator','watch smartwatch','kids child children baby','women woman ladies girls female','men man mens gents boys male','jewellery jewelry','trouser pant','powerbank','bedsheet bedcover','mixer grinder juicer','shampoo conditioner','sunglass sunglasses goggles','cap hat','dress gown frock','jacket hoodie sweatshirt'];
+  var SYNM={}; SYN.forEach(function(g){ var a=g.split(' '); a.forEach(function(w){ if(!/^(women|woman|ladies|girls|female|men|man|mens|gents|boys|male|kids|child|children|baby)$/.test(w)) SYNM[w]=a }) });
+  SYNM.ladies=['ladies','women','woman']; SYNM.gents=['gents','men','mens']; SYNM.women=['women','woman','womens','ladies']; SYNM.men=['men','mens','man']; SYNM.kids=['kids','kid','child','children']; delete SYNM.hat;
+  function sxNorm(s){ return String(s||'').toLowerCase().replace(/\bt[\s\-]?shirt/g,'tshirt').replace(/\bear[\s\-]buds?/g,'earbuds').replace(/\bpower[\s\-]bank/g,'powerbank').replace(/\bbed[\s\-]sheet/g,'bedsheet').replace(/\bflip[\s\-]flops?/g,'flipflop').replace(/\bsun[\s\-]glass/g,'sunglass').replace(/['’]s\b/g,'s') }
+  function sxWords(s){ return sxNorm(s).replace(/[\u200c\u200d]/g,'').split(/[^a-z0-9\u0600-\u06FF\u0900-\u0D7F]+/).filter(Boolean) }
+  function sxVariants(w){
+    var v=[w],b=w.length>3&&/s$/.test(w)&&!/ss$/.test(w)?w.slice(0,-1):w; if(b!==w) v.push(b);
+    if(b.length>4&&/(ch|sh|x)e$/.test(b)) v.push(b.slice(0,-1));
+    var g=SYNM[w]||SYNM[b]; if(g) v=v.concat(g);
+    var al=ALIAS[nz(tlit(w))]||ALIAS[nz(w)]; if(al) v=v.concat(al);
+    var ro=SXROM[w]; if(ro) v=v.concat(ro.split(' '));
+    if(/[^a-z0-9]/.test(w)) v=v.concat(sxForeign(w));
+    /* half-typed word ("perfu") also brings the same-meaning words */
+    else if(!g&&w.length>=4) Object.keys(SYNM).forEach(function(k){ if(k.indexOf(w)===0) v=v.concat(SYNM[k]) });
+    var out=[]; v.forEach(function(x){ if(out.indexOf(x)<0){ out.push(x); if(x!==w&&SYNM[x]) SYNM[x].forEach(function(y){ if(out.indexOf(y)<0) out.push(y) }) } });
+    return out;
+  }
+  var SXVC={},SXCW={};
+  function sxCatWords(c,sub){
+    var k=c+'|'+sub; if(SXCW[k]!==undefined) return SXCW[k];
+    var a=[c,sub]; LANGS.forEach(function(l){ var n=CATN[l[0]],s=SUBT[l[0]]; if(n&&n[c]) a.push(n[c]); if(sub&&s&&s[sub]) a.push(s[sub]) });
+    return SXCW[k]=a.join(' ');
+  }
+  function sxDoc(d){
+    var title=String(dTitle(d)||''),raw=[title,dDesc(d),d.sub||'',d.storeName||d.source||'',d.category||''].join('|');
+    if(d._sxr===raw) return d._sxd;
+    var tw=sxWords(title+' '+tlit(title)),w=sxWords([title,dDesc(d),d.storeName||d.source||'',tlit(title),sxCatWords(normCat(d.category),d.sub||'')].join(' '));
+    var o={w:w,all:' '+w.join(' ')+' ',title:' '+tw.join(' ')+' ',nzw:null,sk:null};
+    try{ Object.defineProperty(d,'_sxr',{value:raw,writable:true,configurable:true}); Object.defineProperty(d,'_sxd',{value:o,writable:true,configurable:true}) }catch(e){}
+    return o;
+  }
+  function sxHit(text,v){
+    if(text.indexOf(' '+v)>=0) return true;
+    return v.length>=5&&v!=='phone'&&v!=='women'&&text.indexOf(v)>=0;
+  }
+  function sxBrand(o,w){
+    var sk=sxSkelNative(w); if(sk.length<2) return false;
+    if(!o.sk) o.sk=o.title.split(' ').filter(Boolean).map(function(t){return [sxSkelLatin(t),/^[aeiou]/.test(t),(t.match(/[aeiou]/)||['a'])[0]]});
+    var c=w.charCodeAt(0),vowel=(c>=0x900&&c<0xd80&&(c%0x80)>=5&&(c%0x80)<=0x14)||/^[اآعای]/.test(w);
+    /* two-consonant names (puma / pen) also need the first vowel sound to agree */
+    var fv=''; for(var i=0;i<w.length&&!fv;i++){ var k=w.charCodeAt(i); if(k>=0x900&&k<0xd80){ var f=k%0x80; if(f>=0x3e&&f<=0x4c) fv=f===0x3e?'au':f<=0x40?'ie':f<=0x44?'uo':f<=0x48?'eai':'oau' } }
+    if(!fv) fv=/[\u0900-\u0d7f]/.test(w)?'au':'aeiou';
+    return o.sk.some(function(p){ return p[1]===vowel&&(sk.length<3?(p[0]===sk&&(vowel||fv.indexOf(p[2])>=0)):p[0].indexOf(sk)===0) });
+  }
   function searchMatch(d,q){
-    var cc=normCat(d.category),sub=d.sub||'';
-    var raw=(dTitle(d)||'')+' '+dDesc(d);
-    var low=raw.toLowerCase();
-    var hay=nz(low+' '+tlit(raw).toLowerCase());
-    return q.split(/\s+/).filter(Boolean).every(function(w){
-      if(low.indexOf(w)>=0) return true;
-      var wn=nz(w); if(hay.indexOf(wn)>=0) return true;
-      var al=ALIAS[wn]; return !!al&&al.some(function(a){return hay.indexOf(nz(a))>=0});
+    var o=sxDoc(d),qw=sxWords(q); if(!qw.length) return true;
+    if(qw.length>1&&!/[a-z0-9]/.test(q)&&qw.every(function(w){return !sxForeign(w).length})&&sxSkelNative(qw.join('')).length>=4&&sxBrand(o,qw.join(''))) return true;
+    return qw.every(function(w){
+      var vs=SXVC[w]||(SXVC[w]=sxVariants(w));
+      if(vs.some(function(v){return sxHit(o.all,v)})) return true;
+      if(/[^a-z0-9]/.test(w)){
+        /* brand or English word typed in another script */
+        if(vs.length>1) return false;
+        return sxBrand(o,w);
+      }
+      var wn=nz(w); if(wn.length<4) return false;
+      if(!o.nzw) o.nzw=o.w.map(nz);
+      return o.nzw.some(function(t){return t.indexOf(wn)===0});
     });
   }
+  /* what the customer typed comes first: exact word in the name, then a word starting with it */
+  function sxScore(d,q){
+    var o=sxDoc(d),n=0; sxWords(q).forEach(function(w){ var vs=SXVC[w]||(SXVC[w]=sxVariants(w));
+      if(vs.some(function(v){return o.title.indexOf(' '+v+' ')>=0})) n+=2; else if(vs.some(function(v){return sxHit(o.title,v)})) n+=1 });
+    return n;
+  }
+  /* spelling slip: when nothing matches, use the closest word that exists in the deals */
+  function sxNear(a,b,max){
+    if(Math.abs(a.length-b.length)>max) return 99;
+    var p=[],i,j; for(j=0;j<=b.length;j++) p[j]=j;
+    for(i=1;i<=a.length;i++){ var prev=p[0]; p[0]=i; for(j=1;j<=b.length;j++){ var tmp=p[j]; p[j]=Math.min(p[j]+1,p[j-1]+1,prev+(a[i-1]===b[j-1]?0:1)); prev=tmp } }
+    return p[b.length];
+  }
+  var SXFIX={};
+  function sxFixQuery(q,list){
+    if(q.length<4||/[^a-z0-9 \-]/.test(q)) return q; var key=q+'|'+list.length; if(SXFIX[key]!==undefined) return SXFIX[key];
+    if(list.some(function(d){return searchMatch(d,q)})) return SXFIX[key]=q;
+    var freq={}; list.forEach(function(d){ sxDoc(d).w.forEach(function(t){ if(t.length>=3) freq[t]=(freq[t]||0)+1 }) });
+    Object.keys(SYNM).forEach(function(t){ if(!freq[t]&&SYNM[t].some(function(x){return freq[x]})) freq[t]=1 });
+    var out=sxWords(q).map(function(w){
+      if(w.length<4||list.some(function(d){return searchMatch(d,w)})) return w;
+      var max=w.length>=7?2:1,best=w,bd=99,bf=0;
+      Object.keys(freq).forEach(function(t){ var n=sxNear(w,t,max); if(n<=max&&(n<bd||(n===bd&&freq[t]>bf))){ best=t; bd=n; bf=freq[t] } });
+      return best;
+    }).join(' ');
+    return SXFIX[key]=out;
+  }
   function customerList(){
+    return dealFilter(S.deals);
+  }
+  function dealFilter(src){
     var q=S.q.trim().toLowerCase(),z=findZone(S.zone);
-    return S.deals.filter(function(d){
+    if(q) q=sxFixQuery(q,SX.rows&&S.hitLimit?sxObjs():S.deals);
+    return src.filter(function(d){
       if(!d.title||isExpired(d)) return false;
       var ended=isEnded(d),c=normCat(d.category);
       if(isHiddenCat(c)) return false;
@@ -1992,7 +2149,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     else if(S.sort==='low') a.sort(function(x,y){return (hasPrice(x)?x.newPrice:1e12)-(hasPrice(y)?y.newPrice:1e12)});
     else if(S.sort==='old') a.sort(function(x,y){return (x.createdAt||0)-(y.createdAt||0)});
     else if(S.sort==='pick'){ a=a.filter(function(d){return d.pinned||(+d.pk||0)>0}); a.sort(function(x,y){return (+y.pk||0)-(+x.pk||0)||(y.createdAt||0)-(x.createdAt||0)}) }
-    else a.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0)});
+    else { var sq=S.q.trim().toLowerCase(); if(sq){ sq=sxFixQuery(sq,SX.rows&&S.hitLimit?sxObjs():S.deals); var sc=new Map(); a.forEach(function(d){sc.set(d,sxScore(d,sq))}); a.sort(function(x,y){return sc.get(y)-sc.get(x)||(y.createdAt||0)-(x.createdAt||0)}) } else a.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0)}) }
     return a;
   }
   function show(id,on){var e=$(id); if(e) e.hidden=!on}
@@ -2115,7 +2272,8 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       var cb=$('catbar'); cb.replaceChildren(h('button',{class:'back',type:'button',onclick:function(){S.main='';S.sub='';S.zone='';render();window.scrollTo(0,0)}},'← '+t('catsTitle')),h('h2',null,catEmoji(S.main)+' '+catLabel(S.main)));
       var mainDef=TAXALL.filter(function(m){return m.id===S.main})[0]||{subs:[]};
       var inMain=live.filter(function(d){return normCat(d.category)===S.main});
-      var subsHere=mainDef.subs.filter(function(x){return inMain.some(function(d){return d.sub===x})});
+      var inAll=SX.rows&&S.hitLimit?inMain.concat(sxObjs().filter(function(d){return normCat(d.category)===S.main&&!isEnded(d)})):inMain;
+      var subsHere=mainDef.subs.filter(function(x){return inAll.some(function(d){return d.sub===x})});
       if(S.sub&&subsHere.indexOf(S.sub)<0) S.sub='';
       [['',t('allSub')]].concat(subsHere.map(function(x){return [x,subLabel(x)]})).forEach(function(c){
         ch.append(h('button',{class:'chip',type:'button','aria-pressed':S.sub===c[0]?'true':'false',onclick:function(){S.sub=c[0];render()}},c[1]));
@@ -2142,10 +2300,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     var pn=$('pnote'); if(pn){ var showPn=featOn('pnote')&&(isHome||isCats); pn.hidden=!showPn; pn.textContent=showPn?t('pnote'):'' }
     if(S.loading){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
     var cid=isCats?S.main:(isHome&&S.cat!=='all'?S.cat:'');
-    if(cid&&S.hitLimit) catFetch(cid);
-    var pk=needPull();
+    var pk=sxNeed(cid);
     var list=sortList(customerList());
-    if(!list.length&&((cid&&CATX[cid]&&!CATX[cid].done)||(pk&&CATX[pk]&&!CATX[pk].done))){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
+    if(!list.length&&pk&&(!CATX[pk]||!CATX[pk].done)){ feed.append(h('div',{class:'empty'},h('b',null,t('loading')),t('loadingS'))); renderFooter([]); return; }
     if(!list.length){
       var m;
       if(isSaved) m=[t('emptySavedT'),t('emptySavedS')];
@@ -2169,7 +2326,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         if(oOk&&(ix+1)%12===0){ var oc=oFeedCard(oSlot); if(oc){ oSlot++; feed.append(oc) } }
       });
     } else { list.forEach(function(d,i){feed.append(card(d));shown.push(d)}); }
-    if(S.live&&S.hitLimit){
+    if(pk==='sx'){
+      if(SX.state==='ok'&&SX.total>SX.n) feed.append(h('button',{class:'moreb',type:'button',onclick:function(){SX.n+=40;render()}},t('moreDeals')));
+    } else if(S.live&&S.hitLimit){
       if('IntersectionObserver' in window){
         var mb=h('div',{class:'moreb auto','aria-hidden':'true'},'⏳');
         feed.append(mb);
@@ -5911,6 +6070,79 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     else if(S.zone){ var z=findZone(S.zone); if(z){ k='z:'+z.k; pullInto(k,function(){return z.over?col().where('newPrice','>',z.n).limit(60):col().where('newPrice','<',z.n+1).limit(60)}) } }
     return k;
   }
+  /* ===== search over ALL deals: a small index of every deal (dealimgs/sx_0..), only the shown ones are fetched ===== */
+  var SX={rows:null,at:0,built:0,state:'',n:40,key:'',got:{},miss:{},busy:false,total:0,t:0,adm:0,fix:''};
+  function sxRow(id,x){ return [id,String(x.title||''),x.category||'',x.sub||'',typeof x.newPrice==='number'?x.newPrice:null,typeof x.oldPrice==='number'?x.oldPrice:null,+x.createdAt||0,x.source||'',x.storeName||'',x.ended?1:0,+x.expiresAt||0,String(x.desc||'').slice(0,100),x.pinned?1:0,+x.pk||0] }
+  function sxObj(r){ var o={id:r[0],title:r[1],category:r[2],sub:r[3],createdAt:r[6],source:r[7],storeName:r[8],ended:!!r[9],expiresAt:r[10],desc:r[11],pinned:!!r[12],pk:r[13]}; if(r[4]!==null) o.newPrice=r[4]; if(r[5]!==null) o.oldPrice=r[5]; return o }
+  function sxAdd(docs){ var at={}; SX.rows.forEach(function(r,i){at[r[0]]=i}); docs.forEach(function(s){ var row=sxRow(s.id,s.data()||{}); if(at[s.id]===undefined){ at[s.id]=SX.rows.length; SX.rows.push(row) } else SX.rows[at[s.id]]=row }); SX.objs=null }
+  function sxObjs(){ if(!SX.objs) SX.objs=SX.rows.map(sxObj); return SX.objs }
+  function sxRead(){
+    var c=S.db.collection('dealimgs');
+    return c.doc('sx_0').get().then(function(s0){
+      if(!s0.exists) return null;
+      var h0=s0.data(),q=[]; for(var k=1;k<(h0.parts||1);k++) q.push(c.doc('sx_'+k).get());
+      return Promise.all(q).then(function(r){
+        var rows=JSON.parse(h0.data); r.forEach(function(s){ var x=s.data(); if(!x||x.at!==h0.at) throw new Error('sx part'); rows=rows.concat(JSON.parse(x.data)) });
+        return {rows:rows,at:h0.at,built:h0.built||h0.at};
+      });
+    });
+  }
+  function sxSince(at){ return S.db.collection('deals').where('createdAt','>',at).orderBy('createdAt','desc').limit(1500).get() }
+  function sxLoad(){
+    if(SX.state||!S.live||!S.db) return; SX.state='load';
+    sxRead().then(function(x){
+      if(!x){ SX.state='none'; render(); return }
+      SX.rows=x.rows; SX.at=x.at; SX.built=x.built; SX.objs=null;
+      return sxSince(x.at-60000).then(function(sn){ sxAdd(sn.docs); SX.state='ok'; render() });
+    }).catch(function(){ SX.state='none'; render() });
+  }
+  function sxWrite(rows,at,built){
+    var parts=[[]],len=0; rows.forEach(function(r){ var n=JSON.stringify(r).length+1; if(len+n>220000){ parts.push([]); len=0 } parts[parts.length-1].push(r); len+=n });
+    var c=S.db.collection('dealimgs'),w=[]; for(var k=parts.length-1;k>0;k--) w.push(c.doc('sx_'+k).set({data:JSON.stringify(parts[k]),at:at}));
+    return Promise.all(w).then(function(){ return c.doc('sx_0').set({data:JSON.stringify(parts[0]),at:at,built:built,parts:parts.length}) });
+  }
+  /* owner's phone keeps the index fresh: new deals are appended, a full rebuild once a day picks up edits and deletions */
+  function sxAdmin(){
+    if(!S.admin||!S.live||!S.db||Date.now()-SX.adm<600000) return; SX.adm=Date.now();
+    var now=Date.now();
+    var full=function(){ return S.db.collection('deals').orderBy('createdAt','desc').limit(20000).get().then(function(sn){
+      var rows=sn.docs.map(function(s){return sxRow(s.id,s.data()||{})}); SX.rows=rows; SX.objs=null; SX.at=now; SX.built=now; SX.state='ok'; return sxWrite(rows,now,now) }) };
+    sxRead().then(function(x){
+      if(!x||now-x.built>864e5) return full();
+      return sxSince(x.at-60000).then(function(sn){
+        SX.rows=x.rows; SX.objs=null; SX.at=x.at; SX.built=x.built; SX.state='ok';
+        var have={}; x.rows.forEach(function(r){have[r[0]]=1});
+        if(!sn.docs.some(function(s){return !have[s.id]})) return;
+        sxAdd(sn.docs); SX.at=now; return sxWrite(SX.rows,now,x.built) });
+    }).catch(function(){ SX.adm=0 });
+  }
+  /* makes sure the deals that the current search / category / store / saved view should show are loaded */
+  function sxNeed(cid){
+    var q=S.q.trim().toLowerCase(),saved=S.tab==='saved';
+    /* deals fetched for an earlier search leave the feed again, so the home list stays in order */
+    S.deals=S.deals.filter(function(d){return !d._sx});
+    if(!(S.hitLimit&&S.live&&S.db)||!(q.length>=1||cid||S.store||S.zone||(saved&&S.saved.size))) return '';
+    sxLoad();
+    if(SX.state==='none'){ if(cid) catFetch(cid); return cid&&CATX[cid]&&!CATX[cid].done?cid:needPull() }
+    var c=CATX.sx||(CATX.sx={list:[],done:false});
+    if(SX.state!=='ok'){ c.done=false; return 'sx' }
+    var key=[S.tab,S.cat,S.main,S.sub,S.store,S.zone,q,S.sort,S.last].join('|'); if(key!==SX.key){ SX.key=key; SX.n=40 }
+    var cand=sortList(dealFilter(sxObjs())); SX.total=cand.length;
+    var have={}; S.deals.forEach(function(d){have[d.id]=1});
+    var want=cand.slice(0,SX.n).filter(function(d){return !have[d.id]&&!SX.got[d.id]&&!SX.miss[d.id]}).map(function(d){return d.id});
+    c.list=[]; cand.slice(0,SX.n).forEach(function(d){ var g=SX.got[d.id]; if(g&&!have[d.id]) S.deals.push(g) });
+    c.done=!want.length;
+    clearTimeout(SX.t);
+    if(want.length&&!SX.busy) SX.t=setTimeout(function(){
+      SX.busy=true;
+      Promise.all(want.map(function(id){ return S.db.collection('deals').doc(id).get().then(function(s){
+        if(!s.exists){ SX.miss[id]=1; return } var x=s.data()||{}; x.id=s.id;
+        x._sx=1; if(S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)) SX.got[id]=x; else SX.miss[id]=1 }) }))
+      .then(function(){ SX.busy=false; render() },
+            function(){ SX.busy=false; c.done=true });
+    },q?400:0);
+    return 'sx';
+  }
   function subscribeDeals(){
     if(S.unsub){try{S.unsub()}catch(e){}}
     var slowT=setTimeout(function(){S.slow=true;render()},10000);
@@ -5921,6 +6153,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       S.hitLimit=snap.size>=S.limit; S.loading=false;S.slow=false; if(!S.loadMs){ try{ S.loadMs=Math.round(performance.now()) }catch(e){} }
       if(!S.topUp&&S.limit<PAGE){ S.topUp=1; setTimeout(function(){ if(S.limit<PAGE){ S.limit=PAGE; subscribeDeals() } },4000) }
       pinXMerge(); catMerge(); loadPinX();
+      if(S.admin) setTimeout(sxAdmin,6000);
       if(!S.admin&&S.dcSome&&lsGet('nesam-admdev','0')!=='1') S.dcSome();
       if(typeof S.todayN!=='number') loadTodayCount();
       if(!S.ounsub) { try{ subscribeOutfits() }catch(e){} }
@@ -6166,7 +6399,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     try{S.admin=!!(user&&user.canEdit&&user.canEdit())}catch(e){S.admin=false}
     if(S.hosted){
       window.NESAM.onAuth(function(isAdmin,info){
-        var was=S.admin; S.admin=!!isAdmin; S._au=true; lsSet('nesam-admdev',S.admin?'1':'0'); if(S.admin) lsSet('nesam-nocount','1');
+        var was=S.admin; S.admin=!!isAdmin; S._au=true; if(S.admin) setTimeout(sxAdmin,6000); lsSet('nesam-admdev',S.admin?'1':'0'); if(S.admin) lsSet('nesam-nocount','1');
         if(S.admin&&S.dcSub) S.dcSub(true);
         if(S.admin&&!was){ toast('வணக்கம்! 🛠️ அட்மின் பட்டன் மேல இருக்கு'); if(!S.cleaned&&!S.loading){S.cleaned=true;cleanupOld();} }
         if(!S.admin&&S.view==='seller'){ location.hash='home'; }
