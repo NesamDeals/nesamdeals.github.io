@@ -2055,20 +2055,25 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   var SXVC={},SXCW={};
   function sxCatWords(c,sub){
     var k=c+'|'+sub; if(SXCW[k]!==undefined) return SXCW[k];
-    var a=[c,sub]; LANGS.forEach(function(l){ var n=CATN[l[0]],s=SUBT[l[0]]; if(n&&n[c]) a.push(n[c]); if(sub&&s&&s[sub]) a.push(s[sub]) });
+    var a=[c,sub]; LANGS.forEach(function(l){ if(l[0]==='tl') return; var n=CATN[l[0]],s=SUBT[l[0]]; if(n&&n[c]) a.push(n[c]); if(sub&&s&&s[sub]) a.push(s[sub]) });
     return SXCW[k]=a.join(' ');
   }
   function sxDoc(d){
     var title=String(dTitle(d)||''),raw=[title,dDesc(d),d.sub||'',d.storeName||d.source||'',d.category||''].join('|');
     if(d._sxr===raw) return d._sxd;
     var tw=sxWords(title+' '+tlit(title)),w=sxWords([title,dDesc(d),d.storeName||d.source||'',tlit(title),sxCatWords(normCat(d.category),d.sub||'')].join(' '));
-    var o={w:w,all:' '+w.join(' ')+' ',title:' '+tw.join(' ')+' ',nzw:null,sk:null};
+    var cat=normCat(d.category),tn=CATN.tl,ts=SUBT.tl,tl=sxWords([(tn&&tn[cat])||'',(d.sub&&ts&&ts[d.sub])||''].join(' '));
+    var o={w:w,all:' '+w.join(' ')+' ',tl:' '+tl.join(' ')+' ',title:' '+tw.join(' ')+' ',nzw:null,sk:null};
     try{ Object.defineProperty(d,'_sxr',{value:raw,writable:true,configurable:true}); Object.defineProperty(d,'_sxd',{value:o,writable:true,configurable:true}) }catch(e){}
     return o;
   }
-  function sxHit(text,v){
-    if(text.indexOf(' '+v)>=0) return true;
-    return v.length>=5&&v!=='phone'&&v!=='women'&&text.indexOf(v)>=0;
+  /* a word matches the start of a word; inside a word only in the product name and only for what was typed.
+     Short same-meaning words ("deo", "edp") must be the whole word */
+  function sxHit(o,v,w){
+    var own=w.indexOf(v)===0;
+    if(v.length<=3&&!own) return o.all.indexOf(' '+v+' ')>=0;
+    if(o.all.indexOf(' '+v)>=0) return true;
+    return own&&v.length>=5&&v!=='phone'&&v!=='women'&&o.title.indexOf(v)>=0;
   }
   function sxBrand(o,w){
     var sk=sxSkelNative(w); if(sk.length<2) return false;
@@ -2084,7 +2089,9 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
     if(qw.length>1&&!/[a-z0-9]/.test(q)&&qw.every(function(w){return !sxForeign(w).length})&&sxSkelNative(qw.join('')).length>=4&&sxBrand(o,qw.join(''))) return true;
     return qw.every(function(w){
       var vs=SXVC[w]||(SXVC[w]=sxVariants(w));
-      if(vs.some(function(v){return sxHit(o.all,v)})) return true;
+      if(vs.some(function(v){return sxHit(o,v,w)})) return true;
+      /* Thanglish category names are Latin too ("pengal" must not answer "pen"): short words only as whole words */
+      if(o.tl.indexOf(' '+w+(w.length>=5?'':' '))>=0) return true;
       if(/[^a-z0-9]/.test(w)){
         /* brand or English word typed in another script */
         if(vs.length>1) return false;
@@ -2098,7 +2105,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   /* what the customer typed comes first: exact word in the name, then a word starting with it */
   function sxScore(d,q){
     var o=sxDoc(d),n=0; sxWords(q).forEach(function(w){ var vs=SXVC[w]||(SXVC[w]=sxVariants(w));
-      if(vs.some(function(v){return o.title.indexOf(' '+v+' ')>=0})) n+=2; else if(vs.some(function(v){return sxHit(o.title,v)})) n+=1 });
+      if(vs.some(function(v){return o.title.indexOf(' '+v+' ')>=0})) n+=2; else if(vs.some(function(v){return o.title.indexOf(' '+v)>=0||(v.length>=5&&o.title.indexOf(v)>=0)})) n+=1 });
     return n;
   }
   /* spelling slip: when nothing matches, use the closest word that exists in the deals */
