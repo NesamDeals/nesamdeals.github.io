@@ -5861,6 +5861,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
   }
   window.addEventListener('hashchange',route);
 
+  $('q').addEventListener('focus',function(){ if(S.hitLimit) sxLoad() });
   $('q').addEventListener('input',function(e){S.q=e.target.value;renderShop()});
   $('tab-home').addEventListener('click',function(){if(/^#store-/.test(location.hash))location.hash='home';S.tab='home';S.zone='';render();window.scrollTo(0,0)});
   $('tab-saved').addEventListener('click',function(){S.tab='saved';render();window.scrollTo(0,0)});
@@ -6200,7 +6201,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
         x._sx=1; if(S.admin||!x.auto||(dealImgs(x).length>0&&hasPrice(x)&&x.newPrice>0)) SX.got[id]=x; else SX.miss[id]=1 }) }))
       .then(function(){ SX.busy=false; render() },
             function(){ SX.busy=false; c.done=true });
-    },q?400:0);
+    },q?200:0);
     return 'sx';
   }
   function subscribeDeals(){
@@ -6216,7 +6217,7 @@ html[data-cs=clean] .feed .card .spill{border:0;background:none;padding:0;color:
       if(S.admin) setTimeout(sxAdmin,6000);
       if(!S.admin&&S.dcSome&&lsGet('nesam-admdev','0')!=='1') S.dcSome();
       if(typeof S.todayN!=='number') loadTodayCount();
-      if(!S.ounsub) { try{ subscribeOutfits() }catch(e){} }
+      if(!S.ounsub&&!S.oWait){ if(S.tab==='outfits'||S.view==='seller'||location.hash.length>1&&location.hash!=='#home'){ try{ subscribeOutfits() }catch(e){} } else { S.oWait=setTimeout(function(){ S.oWait=0; if(!S.ounsub){ try{ subscribeOutfits() }catch(e){} } },1500) } }
       if(S.admin&&!S.cleaned){S.cleaned=true;cleanupOld();}
       if(S.view==='seller'&&S.stab==='new') { renderChrome(); return; }
       render();
